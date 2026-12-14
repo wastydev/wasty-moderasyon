@@ -1,0 +1,30 @@
+{
+  "name": "discord-bot-boilerplate",
+  "version": "1.1.0",
+  "description": "Production-grade, highly scalable, and modular Discord.js v14 bot boilerplate using ESM",
+  "main": "src/index.js",
+  "type": "module",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "deploy": "node src/handlers/deployCommands.js"
+  },
+  "keywords": [
+    "discord",
+    "discord.js",
+    "bot",
+    "boilerplate",
+    "esm",
+    "v14"
+  ],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "better-sqlite3": "^13.2.0",
+    "discord.js": "^14.14.1",
+    "dotenv": "^16.3.1"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

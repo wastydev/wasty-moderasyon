@@ -1,7 +1,7 @@
 /**
  * @file src/handlers/deployCommands.js
- * @description REST deployment script for slash commands.
- * Supports both guild-specific (development) and global (production) deployment.
+ * @description REST deployment script. Moderation commands are always
+ * deployed as guild commands to DEV_GUILD_ID || GUILD_ID (single-server bot).
  * Run with: npm run deploy
  */
 
@@ -11,16 +11,10 @@ import { loadCommands, getCommandData } from './commandHandler.js';
 import { info, error } from '../utils/logger.js';
 
 /**
- * Deploys slash commands to Discord.
- * Loads all command modules from src/commands first, then pushes them via REST.
- * If DEV_GUILD_ID is set and NODE_ENV is development, commands are deployed to
- * that guild only (instant). Passing the `--global` flag forces global
- * deployment regardless of environment (may take up to 1 hour to propagate).
- * Run with: npm run deploy (guild) or npm run deploy -- --global
+ * Deploys slash commands to the main guild.
  * @returns {Promise<void>}
  */
 async function deploy() {
-  // Command modules must be loaded before they can be deployed
   await loadCommands();
   const commands = getCommandData();
 
@@ -29,25 +23,20 @@ async function deploy() {
     return;
   }
 
-  const forceGlobal = process.argv.includes('--global');
+  const targetGuild = config.devGuildId || config.guildId;
+  if (!targetGuild) {
+    error('Deploy hedefi yok: GUILD_ID tanımlı değil.', 'DEPLOY');
+    process.exit(1);
+  }
+
   const rest = new REST({ version: '10' }).setToken(config.token);
 
   try {
-    if (config.devGuildId && config.isDev && !forceGlobal) {
-      info(`Deploying ${commands.length} command(s) to guild ${config.devGuildId} (development mode)`, 'DEPLOY');
-      await rest.put(
-        Routes.applicationGuildCommands(config.clientId, config.devGuildId),
-        { body: commands }
-      );
-      info(`Successfully deployed ${commands.length} command(s) to guild ${config.devGuildId}`, 'DEPLOY');
-    } else {
-      info(`Deploying ${commands.length} command(s) globally${forceGlobal ? ' (--global flag)' : ''}`, 'DEPLOY');
-      await rest.put(
-        Routes.applicationCommands(config.clientId),
-        { body: commands }
-      );
-      info(`Successfully deployed ${commands.length} command(s) globally`, 'DEPLOY');
-    }
+    info(`Deploying ${commands.length} command(s) to guild ${targetGuild}`, 'DEPLOY');
+    await rest.put(Routes.applicationGuildCommands(config.clientId, targetGuild), {
+      body: commands,
+    });
+    info(`Successfully deployed ${commands.length} command(s) to guild ${targetGuild}`, 'DEPLOY');
   } catch (err) {
     error(`Failed to deploy commands: ${err.message}`, 'DEPLOY');
     console.error(err);

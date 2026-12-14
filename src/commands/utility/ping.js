@@ -14,7 +14,7 @@ import { success } from '../../utils/embedBuilder.js';
  */
 export const data = new SlashCommandBuilder()
   .setName('ping')
-  .setDescription('Check the bot\'s latency and websocket heartbeat.');
+  .setDescription('Botun gecikmesini ve websocket bağlantısını ölçer.');
 
 /** Command cooldown in seconds */
 export const cooldown = 3;
@@ -54,26 +54,26 @@ export async function execute(interaction, client) {
 
   const embed = success(
     '🏓 Pong!',
-    `Here are the current latency metrics:`,
+    'Güncel gecikme metrikleri:',
     {
       fields: [
         {
-          name: '💓 WebSocket Heartbeat',
-          value: wsPing >= 0 ? `${wsPing}ms` : 'Measuring...',
+          name: '💓 WebSocket',
+          value: wsPing >= 0 ? `${wsPing}ms` : 'Ölçülüyor...',
           inline: true,
         },
         {
-          name: '⚡ Roundtrip Latency',
+          name: '⚡ Gidiş-Dönüş',
           value: `${roundtrip}ms`,
           inline: true,
         },
         {
-          name: '⏱️ Process Uptime',
+          name: '⏱️ Çalışma Süresi',
           value: uptimeFormatted,
           inline: true,
         },
       ],
-      footer: `Requested by ${interaction.user.tag}`,
+      footer: `İsteyen: ${interaction.user.tag}`,
     }
   );
 

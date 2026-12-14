@@ -1,35 +1,46 @@
 /**
  * @file src/index.js
- * @description Main entry point. Client initialization, graceful shutdown,
- * and global error handlers.
+ * @description Main entry point. Client initialization, moderation wiring,
+ * graceful shutdown, and global error handlers.
  */
 
-import { Client, GatewayIntentBits, Collection } from 'discord.js';
+import { Client, GatewayIntentBits, Partials, Collection } from 'discord.js';
 import { config } from './config/config.js';
 import { loadCommands, commands } from './handlers/commandHandler.js';
 import { loadEvents } from './handlers/eventHandler.js';
+import { loadComponents } from './handlers/componentLoader.js';
 import { initDatabase, closeDatabase } from './database/db.js';
 import { migrate } from './database/migrate.js';
+import { createAutomod } from './managers/automod.js';
+import { stopScheduler } from './managers/punishmentScheduler.js';
 import { info, warn, error } from './utils/logger.js';
 
 /**
- * Creates and configures the Discord client with required intents.
+ * Creates and configures the Discord client with the intents and partials
+ * required by moderation logging and automod.
  * @returns {import('discord.js').Client} The configured Discord client instance
  */
 function createClient() {
-  const client = new Client({
+  return new Client({
     intents: [
       GatewayIntentBits.Guilds,
       GatewayIntentBits.GuildMessages,
       GatewayIntentBits.MessageContent,
+      GatewayIntentBits.GuildMembers,
+      GatewayIntentBits.GuildModeration,
+      GatewayIntentBits.GuildVoiceStates,
+    ],
+    partials: [
+      Partials.Message,
+      Partials.Channel,
+      Partials.User,
+      Partials.GuildMember,
     ],
   });
-
-  return client;
 }
 
 /**
- * Initializes the bot: loads commands, events, and logs in.
+ * Initializes the bot: loads commands, components, events and logs in.
  * @param {import('discord.js').Client} client - The Discord client instance
  * @returns {Promise<void>}
  */
@@ -42,6 +53,13 @@ async function initialize(client) {
     // Load slash commands (async: waits for all dynamic imports to settle)
     await loadCommands();
     info(`Loaded ${commands.size} command(s)`, 'INIT');
+
+    // Load interactive components (pager buttons)
+    await loadComponents();
+    info('Components loaded', 'INIT');
+
+    // Automod singleton shared by message events
+    client.automod = createAutomod(client, config);
 
     // Load events (async: waits for all dynamic imports to settle)
     await loadEvents(client);
@@ -64,6 +82,7 @@ async function initialize(client) {
  */
 function handleShutdown(client, signal) {
   info(`Received ${signal}. Shutting down gracefully...`, 'SHUTDOWN');
+  stopScheduler();
   client.destroy();
   closeDatabase();
   info('Client destroyed and database closed. Exiting...', 'SHUTDOWN');
@@ -91,6 +110,7 @@ process.on('unhandledRejection', (reason, promise) => {
 process.on('uncaughtException', (err) => {
   error(`Uncaught Exception: ${err.message}`, 'PROCESS');
   console.error(err);
+  stopScheduler();
   closeDatabase();
   process.exit(1);
 });

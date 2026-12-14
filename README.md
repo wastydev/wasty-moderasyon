@@ -1,170 +1,192 @@
-# Discord.js v14 Bot Taslağı
+# Moderasyon Botu
 
-Node.js ESM (`"type": "module"`) kullanan, üretim seviyesinde, yüksek ölçeklenebilir ve modüler bir Discord.js v14 bot taslağı. Kod tabanı temiz ve sade tutulmuştur — `/ping` ve kendini güncelleyen `/help` komutunu içerir — altta yatan mimari ise ilerideki genişlemeler için kurumsal düzeyde hazırdır.
+Discord.js v14 ve Node.js (ESM) ile yazılmış, tek sunucuya odaklı bir moderasyon botu. Ceza komutları, kalıcı case kaydı, kesintisiz audit logları, otomatik moderasyon ve uyarı eskalasyonu içerir. Tüm sunucu/rol/kanal ID'leri `.env` üzerinden yönetilir.
 
-## Özellikler
+## Öne Çıkanlar
 
-- **ESM Modülleri** — `"type": "module"` ile yerel ES modülleri
-- **Dinamik Komut Yükleyici** — `src/commands/` altındaki slash komutlarını recursive olarak otomatik yükler; duplicate ad ve eksik `execute` doğrulaması yapar
-- **Kendini Güncelleyen `/help`** — Komut kayıt defterinden canlı okur, tüm komutları kategoriye göre gruplu listeler; komut başına detay görünümü ve otomatik tamamlama içerir
-- **Dinamik Etkinlik Yükleyici** — Client etkinliklerini `once`/`on` desteğiyle recursive olarak otomatik yükler
-- **Komponent Yöneticileri** — Buton, seçim menüsü ve modal için `customId` prefix yönlendirmesiyle modüler handler'lar
-- **Slash Komut Dağıtımı** — `npm run deploy` ile sunucuya özel (dev) veya global (prod) dağıtım
-- **Cooldown Sistemi** — Komut ve kullanıcı bazında, bypass'a kapalı cooldown yönetimi
-- **Yetki Kontrolleri** — Her komutta kullanıcı ve bot izni doğrulaması
-- **Error Boundaries** — Her katmanda try/catch ve yapılandırılmış hata raporlama
-- **Graceful Shutdown** — `SIGINT`/`SIGTERM` üzerinde düzgün temizlik
-- **Global Hata Yakalayıcılar** — `unhandledRejection`, `uncaughtException` ve `client.on('error')`
-- **Yapılandırılmış Logger** — Renk kodlu, zaman damgalı ve seviyeli konsol çıktısı
-- **Embed Builder** — Standartlaştırılmış embed fabrikası (`success`, `error`, `warn`, `info`)
-- **SQLite Veri Katmanı** — `better-sqlite3` ile kalıcı depolama: WAL modu, sürümlenmiş migration runner ve sunucu bazlı key-value ayar yardımcıları
-- **PM2 Yapılandırması** — Üretim için hazır process manager ayarları
-- **Katı Yapılandırma Doğrulaması** — Zorunlu env değişkenleri eksikse hızlıca başarısız olur
+- 22 moderasyon komutu ve her komut için yetki/hiyerarşi kontrolü
+- Cezaların SQLite üzerinde kalıcı kaydı (`cases`), sayfalı geçmiş ve tek case sorgusu
+- Süreli cezaların restart sonrası da doğru şekilde sonlandırılması
+- Ayrı kanallara ceza, mesaj, giriş-çıkış, ses ve sunucu logları
+- Küfür, davet linki, link, mass-mention ve spam filtreleri; şüpheli hesap karantinası; raid alarmı
+- Uyarı eşiklerine bağlı otomatik timeout → kick → ban
+- Tek sunucu koruması: ana sunucu dışındaki etkileşimler yok sayılır, bot başka sunucuya eklenirse ayrılır
+- Eksik yapılandırmanın açılışta raporlanması
 
-## Klasör Yapısı
+## Gereksinimler
 
-```
-src/
-├── index.js                    # Ana giriş noktası, client kurulumu, graceful shutdown
-├── config/
-│   └── config.js               # Ortam değişkeni doğrulama ve yapılandırma
-├── handlers/
-│   ├── commandHandler.js       # Dinamik slash command yükleyici
-│   ├── deployCommands.js       # REST komut dağıtım betiği
-│   ├── eventHandler.js         # Dinamik etkinlik yükleyici (once/on)
-│   └── componentHandler.js     # Buton/seçim/modal handler kayıt defteri
-├── commands/
-│   └── utility/
-│       ├── help.js             # /help — kendini güncelleyen komut listesi
-│       └── ping.js             # /ping slash komutu
-├── database/
-│   ├── db.js                   # SQLite bağlantısı + sorgu yardımcıları
-│   ├── migrate.js              # Sürümlenmiş migration runner
-│   └── guildSettings.js        # Sunucu bazlı key-value ayar deposu
-├── events/
-│   ├── client/
-│   │   └── ready.js            # ClientReady etkinliği
-│   └── interaction/
-│       └── interactionCreate.js # Teklâmlı etkileşim yönlendirici
-└── utils/
-    ├── logger.js               # Yapılandırılmış, renk kodlu logger
-    └── embedBuilder.js         # Standartlaştırılmış embed fabrikası
-```
+- Node.js **22 veya üzeri**
+- Bir Discord uygulaması ve bot token'ı
+- SQLite (harici sunucu gerekmez; `better-sqlite3` dosya tabanlı çalışır)
 
 ## Kurulum
 
-1. **Depoyu klonlayın**
-   ```bash
-   git clone https://github.com/wastydev/wasty-taslak.git
-   cd wasty-taslak
-   ```
+### 1. Bağımlılıklar
 
-2. **Bağımlılıkları yükleyin**
-   ```bash
-   npm install
-   ```
-
-3. **Ortam değişkenlerini ayarlayın**
-   ```bash
-   cp .env.example .env
-   ```
-   `.env` dosyasını düzenleyin; `DISCORD_TOKEN`, `CLIENT_ID` ve opsiyonel olarak `DEV_GUILD_ID` değerlerini girin.
-
-4. **Bir Discord uygulaması oluşturun**
-   - [Discord Developer Portal](https://discord.com/developers/applications) adresine gidin
-   - Yeni bir uygulama oluşturun
-   - **Application ID** değerini `CLIENT_ID` alanına kopyalayın
-   - **Bot Token** değerini `DISCORD_TOKEN` alanına kopyalayın
-   - Şu Privileged Gateway Intent'leri etkinleştirin:
-     - `SERVER MEMBERS INTENT`
-     - `MESSAGE CONTENT INTENT`
-
-5. **Slash komutlarını dağıtın**
-   ```bash
-   # Development (sunucuya özel, anında)
-   NODE_ENV=development npm run deploy
-
-   # Production (global, Discord tarafında 1 saate kadar gecikme olur)
-   NODE_ENV=production npm run deploy
-
-   # Development modundayken bile global dağıtımı zorla
-   npm run deploy -- --global
-   ```
-
-## Botu Çalıştırma
-
-### Development
 ```bash
-npm run dev
-```
-Dosya değişikliklerinde otomatik yeniden başlatma için `node --watch` kullanır.
-
-### Production
-```bash
-npm start
+npm install
 ```
 
-### PM2 ile (VPS için önerilir)
+### 2. Discord uygulaması
+
+[Discord Developer Portal](https://discord.com/developers/applications) üzerinden bir uygulama oluşturun.
+
+- **General Information → Application ID** değerini `CLIENT_ID` olarak kullanın.
+- **Bot → Token** değerini `DISCORD_TOKEN` olarak kullanın.
+- **Bot → Privileged Gateway Intents** altında şunları açın:
+  - `SERVER MEMBERS INTENT`
+  - `MESSAGE CONTENT INTENT`
+
+### 3. Botu davet etme
+
+Botu ana sunucunuza aşağıdaki izinlerle davet edin:
+
+`Manage Server`, `Ban Members`, `Kick Members`, `Moderate Members`, `Manage Messages`, `Manage Channels`, `Manage Roles`, `Manage Nicknames`, `Read Message History`, `View Audit Log`, `Send Messages`, `Embed Links`
+
+### 4. Ortam değişkenleri
+
 ```bash
-# PM2'yi global olarak yükleyin
-npm install -g pm2
-
-# Ecosystem config ile başlatın
-pm2 start ecosystem.config.cjs --env production
-
-# Logları görüntüleyin
-pm2 logs discord-bot
-
-# İzleme
-pm2 monit
+cp .env.example .env
 ```
 
-## Kullanılabilir Scriptler
+`.env` dosyasındaki zorunlu alanlar:
 
-| Script | Açıklama |
-|--------|----------|
-| `npm start` | Botu production modunda başlatır |
-| `npm run dev` | Botu dosya izleyiciyle başlatır (development) |
-| `npm run deploy` | Slash komutlarını Discord'a dağıtır (dev'de sunucuya, prod'da global) |
-| `npm run deploy -- --global` | Ortamdan bağımsız olarak global dağıtımı zorlar |
+| Değişken | Açıklama |
+|---|---|
+| `DISCORD_TOKEN` | Bot token'ı |
+| `CLIENT_ID` | Uygulama ID'si |
+| `GUILD_ID` | Botun çalışacağı tek sunucunun ID'si |
+
+Opsiyonel alanların tamamı `.env.example` içinde açıklanmıştır: roller, log kanalları, otomatik moderasyon eşikleri ve ceza sistemi ayarları.
+
+### 5. Komutları dağıtma
+
+```bash
+npm run deploy
+```
+
+Komutlar yalnızca `DEV_GUILD_ID || GUILD_ID` sunucusuna, guild komutu olarak dağıtılır. Global dağıtım yoktur.
+
+### 6. Çalıştırma
+
+```bash
+npm run dev     # geliştirme (dosya izleme)
+npm start       # production
+```
+
+## Komutlar
+
+| Komut | Açıklama |
+|---|---|
+| `/ban` | Kalıcı yasaklama; isteğe bağlı mesaj silme ve DM bildirimi |
+| `/tempban` | Süreli yasaklama; süre dolunca otomatik kaldırılır |
+| `/softban` | Yasakla + anında kaldır; son mesajları temizler |
+| `/unban` | Yasak kaldırma (ID veya otomatik tamamlama) |
+| `/kick` | Sunucudan atma |
+| `/timeout` | Discord timeout (en fazla 28 gün) |
+| `/untimeout` | Timeout kaldırma |
+| `/mute` | `MUTED_ROLE_ID` ile rol bazlı susturma |
+| `/unmute` | Susturma kaldırma |
+| `/warn` | Uyarı kaydı, DM ve eskalasyon kontrolü |
+| `/warnings` | Aktif uyarıları listeleme, tek tek kaldırma veya temizleme |
+| `/reason` | Bir cezanın sebebini güncelleme (loglanır) |
+| `/case` | Tek ceza kaydının detayı |
+| `/modlogs` | Kullanıcının ceza geçmişi (sayfalı) |
+| `/clear` | Toplu mesaj silme (kullanıcı/bot filtresi) |
+| `/slowmode` | Kanal yavaş modu |
+| `/lock` / `/unlock` | Kanalı gönderilere kapatma/açma |
+| `/nickname` | Takma ad değiştirme veya sıfırlama |
+| `/userinfo` | Hesap, üyelik, roller ve ceza özeti |
+| `/banlist` | Sayfalı ban listesi |
+| `/modconfig` | Yapılandırma durumu raporu (yalnız bot sahibi) |
+| `/ping` | Gecikme ve çalışma süresi |
+| `/help` | Komut listesi ve detay görünümü |
+
+Moderasyon komutları `MODERATOR_ROLE_ID`, `ADMIN_ROLE_ID`, `Administrator` veya `Manage Server` yetkisiyle kullanılabilir. Ceza uygularken sunucu sahibi, botun kendisi, komutu kullanan kişi ve yetkiliden yüksek/eşit role sahip üyeler korunur.
+
+## Log Kanalları
+
+| Değişken | Kaydedilenler |
+|---|---|
+| `MOD_LOG_CHANNEL_ID` | Cezalar, manuel ban/kick, süre bitişleri, toplu mesaj silme |
+| `MESSAGE_LOG_CHANNEL_ID` | Mesaj silme, düzenleme ve toplu silme özeti |
+| `JOIN_LEAVE_LOG_CHANNEL_ID` | Giriş/çıkış, hesap yaşı, raid alarmı |
+| `VOICE_LOG_CHANNEL_ID` | Ses kanalı katılma/ayrılma/taşınma, mute, deaf, yayın, kamera |
+| `SERVER_LOG_CHANNEL_ID` | Takma ad ve rol değişimi, kanal/rol oluşturma ve silme |
+
+Bir kanal tanımlı değilse ilgili log atlanır; bot çökmez ve aynı uyarıyı tekrarlamaz. Kanal/rol durumu açılışta ve `/modconfig` ile görülebilir.
+
+## Otomatik Moderasyon
+
+| Değişken | Varsayılan | Açıklama |
+|---|---|---|
+| `AUTOMOD_ENABLED` | `true` | Tüm filtreler |
+| `AUTOMOD_LOG_CHANNEL_ID` | `MOD_LOG` | İhlal logları |
+| `AUTOMOD_WHITELIST_CHANNEL_IDS` | — | Muaf kanallar |
+| `AUTOMOD_BAD_WORDS` | — | Yasaklı kelimeler |
+| `AUTOMOD_BLOCK_INVITES` | `true` | Discord davet linkleri |
+| `AUTOMOD_BLOCK_LINKS` | `false` | Genel linkler |
+| `AUTOMOD_MAX_MENTIONS` | `5` | Maksimum mention |
+| `AUTOMOD_SPAM_COUNT` | `5` | Pencere başına mesaj sayısı |
+| `AUTOMOD_SPAM_WINDOW_SECONDS` | `5` | Spam penceresi |
+| `AUTOMOD_SPAM_TIMEOUT_MINUTES` | `10` | Spam timeout süresi |
+| `AUTOMOD_ACCOUNT_AGE_DAYS` | `7` | Şüpheli hesap eşiği (`0` = kapalı) |
+| `AUTOMOD_QUARANTINE` | `true` | Yeni hesabı `MUTED_ROLE_ID` ile karantinaya al |
+| `RAID_JOIN_THRESHOLD` | `10` | Raid alarmı katılım eşiği |
+| `RAID_JOIN_WINDOW_SECONDS` | `60` | Raid alarmı penceresi |
+
+Yetkililer, botlar, sunucu sahibi ve whitelist kanallar filtrelere takılmaz. Silme ihlalleri `automod` tipinde case açar; spam ayrıca normal bir `timeout` case'i oluşturur.
+
+## Uyarı Eskalasyonu
+
+| Değişken | Varsayılan | Aksiyon |
+|---|---|---|
+| `ESCALATION_TIMEOUT_AT` | `3` | Otomatik 1 saatlik timeout |
+| `ESCALATION_KICK_AT` | `5` | Otomatik kick |
+| `ESCALATION_BAN_AT` | `7` | Otomatik ban |
+
+Eşikler, veritabanından türetilen kademe ile yalnızca bir kez uygulanır; ceza süresi dolsa bile aynı eşik tekrar tetiklenmez. `0` değeri ilgili aşamayı kapatır.
 
 ## Veritabanı
 
-Bot, SQLite veri katmanıyla gelir (`better-sqlite3`, WAL modu). Veritabanı dosyası `data/bot.db` yolunda bulunur ve ilk çalıştırmada otomatik oluşturulur — migration'lar idempotent şekilde uygulanır ve bir `migrations` tablosunda takip edilir.
+SQLite (`better-sqlite3`, WAL modu). Dosya `data/bot.db` yolunda ilk çalıştırmada otomatik oluşur ve git tarafından izlenmez.
 
-- `src/database/db.js` — Bağlantı ve `run`/`get`/`all` sorgu yardımcıları
-- `src/database/migrate.js` — Şemayı geliştirmek için `MIGRATIONS` listesine yeni bir kayıt ekleyin; uygulanmış bir migration'ı asla düzenlemeyin
-- `src/database/guildSettings.js` — `getGuildSetting`, `setGuildSetting`, `getAllGuildSettings` yardımcıları. Değerler JSON olarak saklanır, dolayısıyla her serileştirilebilir değer güvenle dolaşır. Anahtara `null` atamak kaydı siler.
+- `migrations` — uygulanan migration'lar
+- `cases` — tüm ceza kayıtları: `id`, `guild_id`, `user_id`, `moderator_id`, `type`, `reason`, `duration_ms`, `expires_at`, `active`, `created_at`
 
-Bağlantı, komutlar yüklenmeden önce açılır ve graceful shutdown'da kapatılır.
+Süreli cezalar 60 saniyelik veritabanı taramasıyla sonlandırılır. Manuel `/unban`, `/untimeout` ve `/unmute` ilgili case'i kapattığı için zamanlayıcı ikinci kez işlem yapmaz.
 
-## Yeni Komut Ekleme
+## Proje Yapısı
 
-1. `src/commands/<kategori>/` altında yeni bir dosya oluşturun (örn. `src/commands/moderation/kick.js`)
-2. Şu özellikleri dışa aktarın:
-   - `data` — Bir `SlashCommandBuilder` örneği
-   - `cooldown` — Saniye cinsinden cooldown (opsiyonel, varsayılan 3)
-   - `category` — Komut kategorisi metni
-   - `devOnly` — Boolean, bot sahibiyle sınırlar
-   - `userPermissions` — Gerekli Discord izinleri dizisi
-   - `botPermissions` — Bot için gerekli Discord izinleri dizisi
-   - `execute(interaction, client)` — Komutu çalıştıran async fonksiyon
-   - `autocomplete(interaction, client)` — Opsiyonel otomatik tamamlama handler'ı
+```
+src/
+├── index.js
+├── config/config.js
+├── handlers/        # komut, event ve komponent yükleyicileri
+├── managers/        # case, log, zamanlayıcı, automod
+├── commands/        # moderation ve utility komutları
+├── components/      # sayfalama butonları
+├── database/        # SQLite bağlantısı ve migration'lar
+├── events/          # client, guild, message, interaction
+└── utils/           # env, süre, izin, ceza, logger, embed
+```
 
-Komut yükleyici komutunuzu otomatik keşfeder ve kaydeder. `/help` komutu canlı komut kayıt defterinden okuduğu için her yeni komut listeye ve otomatik tamamlamaya ekstra bir iş yapmadan dahil olur.
+## Testler
 
-> **Not:** `execute` fonksiyonu eksik olan veya geçersiz metadata dışa aktaran komutlar, ileride botu çökertmek yerine startup'ta net bir log mesajıyla reddedilir.
+```bash
+npm test
+```
 
-## Yeni Etkinlik Ekleme
+Node'un yerleşik test runner'ı (`node:test`) kullanılır. Testler geçici bir SQLite dosyası oluşturur ve çalışma sonunda temizler.
 
-1. `src/events/client/` veya `src/events/interaction/` altında yeni bir dosya oluşturun
-2. Şunları dışa aktarın:
-   - `name` — Etkinlik adı (örn. `ready`, `messageCreate`)
-   - `once` — Boolean; `true` ise `client.on()` yerine `client.once()` kullanılır
-   - `execute(...args, client)` — Etkinliği işleyen async fonksiyon
+## PM2 ile Yayınlama
 
-Etkinlik yükleyici etkinliğinizi otomatik kaydeder.
+```bash
+npm install -g pm2
+pm2 start ecosystem.config.cjs --env production
+pm2 logs moderasyon-bot
+```
 
 ## Lisans
 
-ISC Lisansı
+ISC

@@ -11,6 +11,7 @@ import { error as errorEmbed } from '../../utils/embedBuilder.js';
 import { config } from '../../config/config.js';
 import { commands } from '../../handlers/commandHandler.js';
 import { buttons, selectMenus, modals, resolveHandler } from '../../handlers/componentHandler.js';
+import { isAllowedStaff } from '../../utils/permissions.js';
 
 const cooldowns = new Collection();
 const DEFAULT_COOLDOWN = 3;
@@ -37,8 +38,9 @@ function checkCooldown(commandName, userId, cooldownSeconds) {
   return null;
 }
 
-// Periodically remove expired cooldown entries to prevent memory leaks
-setInterval(() => {
+// Periodically remove expired cooldown entries to prevent memory leaks.
+// unref() keeps dry-runs/tests from hanging on this interval.
+const cleanupInterval = setInterval(() => {
   const now = Date.now();
   for (const [commandName, timestamps] of cooldowns.entries()) {
     for (const [userId, expiration] of timestamps.entries()) {
@@ -51,6 +53,7 @@ setInterval(() => {
     }
   }
 }, 60000);
+if (typeof cleanupInterval.unref === 'function') cleanupInterval.unref();
 
 export const name = 'interactionCreate';
 export const once = false;
@@ -64,6 +67,11 @@ export const once = false;
  */
 export async function execute(interaction, client) {
   try {
+    // Single-server guard: ignore interactions from other guilds and DMs
+    if (!interaction.inGuild() || interaction.guildId !== config.guildId) {
+      return;
+    }
+
     if (interaction.isChatInputCommand()) {
       await handleSlashCommand(interaction, client);
     } else if (interaction.isAutocomplete()) {
@@ -82,8 +90,8 @@ export async function execute(interaction, client) {
     console.error(err);
 
     const errorReply = errorEmbed(
-      'Error',
-      'An unexpected error occurred while processing your interaction.'
+      'Hata',
+      'Etkileşim işlenirken beklenmeyen bir hata oluştu.'
     );
 
     if (interaction.replied || interaction.deferred) {
@@ -112,7 +120,19 @@ async function handleSlashCommand(interaction, client) {
 
   if (devOnly && interaction.user.id !== config.ownerId) {
     await interaction.reply({
-      embeds: [errorEmbed('Restricted', 'This command is restricted to bot developers.')],
+      embeds: [errorEmbed('Yetkisiz', 'Bu komut yalnızca bot geliştiricilerine açıktır.')],
+      ephemeral: true,
+    });
+    return;
+  }
+
+  if (command.moderatorOnly && !isAllowedStaff(interaction.member, {
+    moderatorRoleId: config.roles.moderator,
+    adminRoleId: config.roles.admin,
+    ownerId: config.ownerId,
+  })) {
+    await interaction.reply({
+      embeds: [errorEmbed('Yetkisiz', 'Bu komutu yalnızca yetkililer kullanabilir.')],
       ephemeral: true,
     });
     return;
@@ -131,8 +151,8 @@ async function handleSlashCommand(interaction, client) {
         await interaction.reply({
           embeds: [
             errorEmbed(
-              'Missing Permissions',
-              `You need the following permissions: ${missingPermissions.join(', ')}`
+              'Eksik İzin',
+              `Şu izinlere ihtiyacınız var: ${missingPermissions.join(', ')}`
             ),
           ],
           ephemeral: true,
@@ -152,8 +172,8 @@ async function handleSlashCommand(interaction, client) {
         await interaction.reply({
           embeds: [
             errorEmbed(
-              'Missing Bot Permissions',
-              `I need the following permissions: ${missingPermissions.join(', ')}`
+              'Bot İzni Eksik',
+              `Botun şu izinlere ihtiyacı var: ${missingPermissions.join(', ')}`
             ),
           ],
           ephemeral: true,
@@ -163,15 +183,15 @@ async function handleSlashCommand(interaction, client) {
     }
   }
 
-  const cooldownSeconds = cooldown || DEFAULT_COOLDOWN;
+  const cooldownSeconds = cooldown || (command.moderatorOnly ? 2 : DEFAULT_COOLDOWN);
   const timeLeft = checkCooldown(data.name, interaction.user.id, cooldownSeconds);
 
   if (timeLeft) {
     await interaction.reply({
       embeds: [
         errorEmbed(
-          'Cooldown',
-          `Please wait ${timeLeft.toFixed(1)} second(s) before using this command again.`
+          'Bekleme Süresi',
+          `Bu komutu tekrar kullanmadan önce ${timeLeft.toFixed(1)} saniye bekleyin.`
         ),
       ],
       ephemeral: true,
@@ -188,8 +208,8 @@ async function handleSlashCommand(interaction, client) {
     console.error(err);
 
     const errorReply = errorEmbed(
-      'Command Error',
-      'An error occurred while executing this command.'
+      'Komut Hatası',
+      'Bu komut çalıştırılırken bir hata oluştu.'
     );
 
     if (interaction.replied || interaction.deferred) {
@@ -210,6 +230,15 @@ async function handleAutocomplete(interaction, client) {
   const command = commands.get(interaction.commandName);
 
   if (!command || !command.autocomplete) {
+    return;
+  }
+
+  if (command.moderatorOnly && !isAllowedStaff(interaction.member, {
+    moderatorRoleId: config.roles.moderator,
+    adminRoleId: config.roles.admin,
+    ownerId: config.ownerId,
+  })) {
+    await interaction.respond([]).catch(() => {});
     return;
   }
 

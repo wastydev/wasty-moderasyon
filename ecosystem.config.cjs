@@ -7,7 +7,7 @@
 module.exports = {
   apps: [
     {
-      name: 'discord-bot',
+      name: 'moderasyon-bot',
       script: 'src/index.js',
       // Use the directory this config file lives in, so pm2 can be started
       // from anywhere without editing the path

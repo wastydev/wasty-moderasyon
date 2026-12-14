@@ -48,6 +48,42 @@ const MIGRATIONS = [
       `);
     },
   },
+  {
+    name: '003-create-cases',
+    /**
+     * Unified punishment history. One row per moderation case, numbered by
+     * auto-increment id. Timed punishments carry expires_at for the scheduler.
+     */
+    up: (db) => {
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS cases (
+          id           INTEGER PRIMARY KEY AUTOINCREMENT,
+          guild_id     TEXT NOT NULL,
+          user_id      TEXT NOT NULL,
+          moderator_id TEXT NOT NULL,
+          type         TEXT NOT NULL CHECK (type IN
+                         ('ban','tempban','softban','kick','timeout','mute','warn','automod')),
+          reason       TEXT,
+          duration_ms  INTEGER,
+          expires_at   INTEGER,
+          active       INTEGER NOT NULL DEFAULT 1,
+          created_at   INTEGER NOT NULL DEFAULT (unixepoch()),
+          updated_at   INTEGER NOT NULL DEFAULT (unixepoch())
+        );
+        CREATE INDEX IF NOT EXISTS idx_cases_user   ON cases (guild_id, user_id, created_at);
+        CREATE INDEX IF NOT EXISTS idx_cases_expiry ON cases (active, expires_at);
+      `);
+    },
+  },
+  {
+    name: '004-drop-unused-users',
+    /**
+     * The bot is moderation-only; the level/economy scaffolding table is gone.
+     */
+    up: (db) => {
+      db.exec('DROP TABLE IF EXISTS users;');
+    },
+  },
 ];
 
 /**

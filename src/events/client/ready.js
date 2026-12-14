@@ -1,46 +1,54 @@
 /**
  * @file src/events/client/ready.js
- * @description ClientReady event handler.
- * Logs bot tag, guild count, and sets initial presence when the client is ready.
+ * @description ClientReady event handler. Sets presence, validates the
+ * moderation configuration and starts the punishment scheduler.
  */
 
 import { ActivityType } from 'discord.js';
-import { info } from '../../utils/logger.js';
+import { config } from '../../config/config.js';
+import { validateLogConfig } from '../../managers/logManager.js';
+import { startScheduler } from '../../managers/punishmentScheduler.js';
+import { info, warn } from '../../utils/logger.js';
 
-/**
- * Event name for the handler system. Use 'once' for single-shot events.
- * @type {string}
- */
 export const name = 'ready';
-
-/** Whether this event should be registered as 'once' instead of 'on' */
 export const once = true;
 
 /**
- * Executes when the client emits the ready event.
  * @param {import('discord.js').Client} client - The Discord client instance
- * @returns {void}
+ * @returns {Promise<void>}
  */
 export async function execute(client) {
-  const tag = client.user.tag;
-  const guildCount = client.guilds.cache.size;
+  info(`Logged in as ${client.user.tag}`, 'READY');
+  info(`Serving ${client.guilds.cache.size} guild(s)`, 'READY');
 
-  info(`Logged in as ${tag}`, 'READY');
-  info(`Serving ${guildCount} guild(s)`, 'READY');
+  if (client.guilds.cache.size > 1) {
+    warn('Bot birden fazla sunucuda; tek sunucu modu etkin.', 'READY');
+  }
 
-  // Set initial presence
+  if (!client.guilds.cache.has(config.guildId)) {
+    warn(`Ana sunucu (GUILD_ID=${config.guildId}) önbellekte yok; komutlar çalışmayabilir.`, 'READY');
+  }
+
+  await validateLogConfig(client, config.channels, config.roles, config.guildId);
+
+  if (config.automod.enabled && config.automod.quarantine && !config.roles.muted) {
+    warn('AUTOMOD_QUARANTINE açık ama MUTED_ROLE_ID boş; karantina devre dışı.', 'CONFIG');
+  }
+
+  startScheduler(client);
+
   try {
     await client.user.setPresence({
       activities: [
         {
-          name: '/ping',
-          type: ActivityType.Listening,
+          name: 'Moderasyon • /help',
+          type: ActivityType.Watching,
         },
       ],
       status: 'online',
     });
     info('Presence set successfully', 'READY');
-  } catch (error) {
-    console.error('Failed to set presence:', error);
+  } catch (err) {
+    warn(`Presence ayarlanamadı: ${err.message}`, 'READY');
   }
 }

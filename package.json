@@ -1,19 +1,21 @@
 {
-  "name": "discord-bot-boilerplate",
-  "version": "1.1.0",
-  "description": "Production-grade, highly scalable, and modular Discord.js v14 bot boilerplate using ESM",
+  "name": "moderasyon-bot",
+  "version": "2.0.0",
+  "description": "Single-guild Discord.js v14 moderation bot: complete punishment commands, audit logs, automod and warn escalation",
   "main": "src/index.js",
   "type": "module",
   "scripts": {
     "start": "node src/index.js",
     "dev": "node --watch src/index.js",
-    "deploy": "node src/handlers/deployCommands.js"
+    "deploy": "node src/handlers/deployCommands.js",
+    "test": "node --test \"tests/*.test.js\""
   },
   "keywords": [
     "discord",
     "discord.js",
+    "moderation",
+    "moderator",
     "bot",
-    "boilerplate",
     "esm",
     "v14"
   ],
@@ -25,6 +27,6 @@
     "dotenv": "^16.3.1"
   },
   "engines": {
-    "node": ">=18.0.0"
+    "node": ">=22.0.0"
   }
 }

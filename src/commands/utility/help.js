@@ -10,44 +10,29 @@ import { SlashCommandBuilder } from 'discord.js';
 import { success, warn } from '../../utils/embedBuilder.js';
 import { commands } from '../../handlers/commandHandler.js';
 
-/**
- * Command metadata structure. All future commands should follow this pattern.
- * @type {Object}
- */
 export const data = new SlashCommandBuilder()
   .setName('help')
-  .setDescription('List all available commands or get details about a specific one.')
+  .setDescription('Tüm komutları listeler veya belirli bir komutun detayını gösterir.')
   .addStringOption((option) =>
     option
       .setName('command')
-      .setDescription('Name of a command to see detailed information about')
+      .setDescription('Detayını görmek istediğiniz komut')
       .setRequired(false)
       .setAutocomplete(true)
   );
 
-/** Command cooldown in seconds */
 export const cooldown = 3;
-
-/** Command category for organization and help menus */
 export const category = 'Utility';
-
-/** Whether this command is restricted to developers only */
 export const devOnly = false;
-
-/** Required user Discord permissions (array of permission flags) */
 export const userPermissions = [];
-
-/** Required bot Discord permissions (array of permission flags) */
 export const botPermissions = [];
 
 /**
  * Autocomplete handler for the "command" option.
- * Suggests every registered command name that starts with the typed value.
- * @param {import('discord.js').AutocompleteInteraction} interaction - The interaction object
- * @param {import('discord.js').Client} client - The Discord client instance
+ * @param {import('discord.js').AutocompleteInteraction} interaction
  * @returns {Promise<void>}
  */
-export async function autocomplete(interaction, client) {
+export async function autocomplete(interaction) {
   const focused = interaction.options.getFocused(true);
 
   if (focused.name !== 'command') {
@@ -64,12 +49,10 @@ export async function autocomplete(interaction, client) {
 }
 
 /**
- * Executes the help command.
- * @param {import('discord.js').ChatInputCommandInteraction} interaction - The interaction object
- * @param {import('discord.js').Client} client - The Discord client instance
+ * @param {import('discord.js').ChatInputCommandInteraction} interaction
  * @returns {Promise<void>}
  */
-export async function execute(interaction, client) {
+export async function execute(interaction) {
   const requested = interaction.options.getString('command');
 
   if (requested) {
@@ -82,17 +65,15 @@ export async function execute(interaction, client) {
 
 /**
  * Sends an embed listing every registered command grouped by category.
- * Reads from the live commands Collection, so it is always up to date.
- * @param {import('discord.js').ChatInputCommandInteraction} interaction - The interaction object
+ * @param {import('discord.js').ChatInputCommandInteraction} interaction
  * @returns {Promise<void>}
  */
 async function sendCommandOverview(interaction) {
   await interaction.deferReply();
 
-  // Group commands by their exported category, in registration order
   const grouped = new Map();
   for (const command of commands.values()) {
-    const categoryName = command.category || 'Other';
+    const categoryName = command.category || 'Diğer';
     if (!grouped.has(categoryName)) {
       grouped.set(categoryName, []);
     }
@@ -111,11 +92,11 @@ async function sendCommandOverview(interaction) {
   }
 
   const embed = success(
-    '📚 Command List',
-    `I currently have **${commands.size}** command(s). Use \`/help command:<name>\` for details.`,
+    '📚 Komut Listesi',
+    `Şu anda **${commands.size}** komutum var. Detay için \`/help command:<ad>\` kullanın.`,
     {
       fields,
-      footer: `Requested by ${interaction.user.tag}`,
+      footer: `İsteyen: ${interaction.user.tag}`,
     }
   );
 
@@ -124,8 +105,8 @@ async function sendCommandOverview(interaction) {
 
 /**
  * Sends an embed with detailed metadata about a single command.
- * @param {import('discord.js').ChatInputCommandInteraction} interaction - The interaction object
- * @param {string} requested - The command name to look up
+ * @param {import('discord.js').ChatInputCommandInteraction} interaction
+ * @param {string} requested - Command name
  * @returns {Promise<void>}
  */
 async function sendCommandDetail(interaction, requested) {
@@ -135,8 +116,8 @@ async function sendCommandDetail(interaction, requested) {
 
   if (!command) {
     const embed = warn(
-      'Command Not Found',
-      `I don't have a command called \`/${requested}\`. Use \`/help\` to see the full list.`
+      'Komut Bulunamadı',
+      `\`/${requested}\` adında bir komutum yok. Tüm liste için \`/help\` kullanın.`
     );
     await interaction.editReply({ embeds: [embed] });
     return;
@@ -145,27 +126,23 @@ async function sendCommandDetail(interaction, requested) {
   const { data, cooldown, category, devOnly, userPermissions, botPermissions } = command;
 
   const fields = [
-    { name: '📂 Category', value: String(category || 'Other'), inline: true },
-    { name: '⏳ Cooldown', value: `${cooldown ?? 3}s`, inline: true },
+    { name: '📂 Kategori', value: String(category || 'Diğer'), inline: true },
+    { name: '⏳ Bekleme', value: `${cooldown ?? 3}s`, inline: true },
   ];
 
-  const userPerms = userPermissions?.length > 0 ? userPermissions.join(', ') : 'None';
-  const botPerms = botPermissions?.length > 0 ? botPermissions.join(', ') : 'None';
-  fields.push({ name: '👤 Required Permissions', value: userPerms, inline: false });
-  fields.push({ name: '🤖 Bot Permissions Needed', value: botPerms, inline: false });
+  const userPerms = userPermissions?.length > 0 ? userPermissions.join(', ') : 'Yok';
+  const botPerms = botPermissions?.length > 0 ? botPermissions.join(', ') : 'Yok';
+  fields.push({ name: '👤 Gerekli İzinler', value: userPerms, inline: false });
+  fields.push({ name: '🤖 Bot İzinleri', value: botPerms, inline: false });
 
   if (devOnly) {
-    fields.push({ name: '🔒 Access', value: 'Developer only (bot owner)', inline: false });
+    fields.push({ name: '🔒 Erişim', value: 'Geliştirici (bot sahibi)', inline: false });
   }
 
-  const embed = success(
-    `/${data.name}`,
-    data.description,
-    {
-      fields,
-      footer: `Requested by ${interaction.user.tag}`,
-    }
-  );
+  const embed = success(`/${data.name}`, data.description, {
+    fields,
+    footer: `İsteyen: ${interaction.user.tag}`,
+  });
 
   await interaction.editReply({ embeds: [embed] });
 }

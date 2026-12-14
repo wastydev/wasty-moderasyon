@@ -16,13 +16,11 @@ export const data = new SlashCommandBuilder()
   .addStringOption((option) =>
     option
       .setName('user_id')
-      .setDescription('Yasaklı kullanıcının ID\'si')
+      .setDescription("Yasaklı kullanıcının ID'si")
       .setRequired(true)
-      .setAutocomplete(true)
+      .setAutocomplete(true),
   )
-  .addStringOption((option) =>
-    option.setName('reason').setDescription('Sebep').setRequired(false)
-  );
+  .addStringOption((option) => option.setName('reason').setDescription('Sebep').setRequired(false));
 
 export const cooldown = 2;
 export const category = 'Moderation';
@@ -63,7 +61,7 @@ export async function execute(interaction) {
 
   if (!/^\d{15,25}$/.test(userId)) {
     await interaction.editReply({
-      embeds: [errorEmbed('Geçersiz ID', 'Geçerli bir kullanıcı ID\'si girin.')],
+      embeds: [errorEmbed('Geçersiz ID', "Geçerli bir kullanıcı ID'si girin.")],
     });
     return;
   }
@@ -90,8 +88,8 @@ export async function execute(interaction) {
         `**Kullanıcı:** <@${userId}>`,
         `**Yetkili:** <@${interaction.user.id}>`,
         `**Sebep:** ${reason || 'Sebep belirtilmedi'}`,
-      ].join('\n')
-    )
+      ].join('\n'),
+    ),
   );
 
   await interaction.editReply({

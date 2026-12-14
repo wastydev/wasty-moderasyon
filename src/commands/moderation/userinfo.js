@@ -13,7 +13,7 @@ export const data = new SlashCommandBuilder()
   .setName('userinfo')
   .setDescription('Kullanıcı hakkında hesap, üyelik ve ceza özeti gösterir.')
   .addUserOption((option) =>
-    option.setName('user').setDescription('Kullanıcı (boşsa kendiniz)').setRequired(false)
+    option.setName('user').setDescription('Kullanıcı (boşsa kendiniz)').setRequired(false),
   );
 
 export const cooldown = 2;
@@ -41,17 +41,32 @@ export async function execute(interaction) {
     : 'Sunucuda değil';
 
   const cases = history.rows.map(
-    (row) => `${formatCaseId(row.id, config.cases.numberPad)} • ${row.type} • ${discordTimestamp(row.created_at, 'R')}`
+    (row) =>
+      `${formatCaseId(row.id, config.cases.numberPad)} • ${row.type} • ${discordTimestamp(row.created_at, 'R')}`,
   );
 
   const fields = [
     { name: 'Kullanıcı', value: `${user.tag} (${user.id})`, inline: false },
-    { name: 'Hesap Oluşturma', value: `${discordTimestamp(Math.floor(user.createdTimestamp / 1000), 'F')} (${discordTimestamp(Math.floor(user.createdTimestamp / 1000), 'R')})`, inline: false },
-    { name: 'Sunucuya Katılım', value: member?.joinedTimestamp ? `${discordTimestamp(Math.floor(member.joinedTimestamp / 1000), 'F')} (${discordTimestamp(Math.floor(member.joinedTimestamp / 1000), 'R')})` : 'Bilinmiyor', inline: false },
+    {
+      name: 'Hesap Oluşturma',
+      value: `${discordTimestamp(Math.floor(user.createdTimestamp / 1000), 'F')} (${discordTimestamp(Math.floor(user.createdTimestamp / 1000), 'R')})`,
+      inline: false,
+    },
+    {
+      name: 'Sunucuya Katılım',
+      value: member?.joinedTimestamp
+        ? `${discordTimestamp(Math.floor(member.joinedTimestamp / 1000), 'F')} (${discordTimestamp(Math.floor(member.joinedTimestamp / 1000), 'R')})`
+        : 'Bilinmiyor',
+      inline: false,
+    },
     { name: 'Roller', value: roles, inline: false },
     { name: 'Aktif Uyarı', value: String(warns), inline: true },
     { name: 'Toplam Case', value: String(history.total), inline: true },
-    { name: 'Son Cezalar', value: cases.length > 0 ? cases.join('\n') : 'Kayıt yok', inline: false },
+    {
+      name: 'Son Cezalar',
+      value: cases.length > 0 ? cases.join('\n') : 'Kayıt yok',
+      inline: false,
+    },
   ];
 
   await interaction.editReply({

@@ -52,30 +52,26 @@ export async function execute(interaction, client) {
   const uptimeSeconds = process.uptime();
   const uptimeFormatted = formatUptime(uptimeSeconds);
 
-  const embed = success(
-    '🏓 Pong!',
-    'Güncel gecikme metrikleri:',
-    {
-      fields: [
-        {
-          name: '💓 WebSocket',
-          value: wsPing >= 0 ? `${wsPing}ms` : 'Ölçülüyor...',
-          inline: true,
-        },
-        {
-          name: '⚡ Gidiş-Dönüş',
-          value: `${roundtrip}ms`,
-          inline: true,
-        },
-        {
-          name: '⏱️ Çalışma Süresi',
-          value: uptimeFormatted,
-          inline: true,
-        },
-      ],
-      footer: `İsteyen: ${interaction.user.tag}`,
-    }
-  );
+  const embed = success('🏓 Pong!', 'Güncel gecikme metrikleri:', {
+    fields: [
+      {
+        name: '💓 WebSocket',
+        value: wsPing >= 0 ? `${wsPing}ms` : 'Ölçülüyor...',
+        inline: true,
+      },
+      {
+        name: '⚡ Gidiş-Dönüş',
+        value: `${roundtrip}ms`,
+        inline: true,
+      },
+      {
+        name: '⏱️ Çalışma Süresi',
+        value: uptimeFormatted,
+        inline: true,
+      },
+    ],
+    footer: `İsteyen: ${interaction.user.tag}`,
+  });
 
   await interaction.editReply({ embeds: [embed] });
 }

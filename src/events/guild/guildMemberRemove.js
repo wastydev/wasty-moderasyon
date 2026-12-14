@@ -23,7 +23,7 @@ async function resolveKicker(member) {
   try {
     const logs = await member.guild.fetchAuditLogs({ type: AuditLogEvent.MemberKick, limit: 5 });
     const entry = logs.entries.find(
-      (item) => item.targetId === member.id && Date.now() - item.createdTimestamp < 10000
+      (item) => item.targetId === member.id && Date.now() - item.createdTimestamp < 10000,
     );
     return entry ? `${entry.executor?.tag ?? entry.executorId}` : null;
   } catch {
@@ -42,7 +42,10 @@ export async function execute(member, client) {
   try {
     const kicker = await resolveKicker(member);
     const roles = member.roles?.cache
-      ? [...member.roles.cache.values()].filter((role) => role.id !== member.guild.id).map((role) => `<@&${role.id}>`).join(', ') || 'Rol yok'
+      ? [...member.roles.cache.values()]
+          .filter((role) => role.id !== member.guild.id)
+          .map((role) => `<@&${role.id}>`)
+          .join(', ') || 'Rol yok'
       : 'Bilinmiyor';
 
     await sendLog(
@@ -59,8 +62,8 @@ export async function execute(member, client) {
           kicker ? `**Atan yetkili:** ${kicker}` : null,
         ]
           .filter(Boolean)
-          .join('\n')
-      )
+          .join('\n'),
+      ),
     );
   } catch (err) {
     error(`Üye ayrılma logu hatası: ${err.message}`, 'JOIN_LEAVE_LOG');

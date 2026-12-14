@@ -70,7 +70,9 @@ export function getDatabase() {
  * @returns {import('better-sqlite3').RunResult} Result with .changes and .lastInsertRowid
  */
 export function run(sql, params = []) {
-  return getDatabase().prepare(sql).run(...params);
+  return getDatabase()
+    .prepare(sql)
+    .run(...params);
 }
 
 /**
@@ -80,7 +82,9 @@ export function run(sql, params = []) {
  * @returns {Object|undefined} The first matching row, or undefined
  */
 export function get(sql, params = []) {
-  return getDatabase().prepare(sql).get(...params);
+  return getDatabase()
+    .prepare(sql)
+    .get(...params);
 }
 
 /**
@@ -90,7 +94,9 @@ export function get(sql, params = []) {
  * @returns {Array<Object>} All matching rows
  */
 export function all(sql, params = []) {
-  return getDatabase().prepare(sql).all(...params);
+  return getDatabase()
+    .prepare(sql)
+    .all(...params);
 }
 
 /**

@@ -48,7 +48,7 @@ export async function loadComponents(dir = join(srcDir, 'components')) {
           if (!customId || !register || typeof module.execute !== 'function') {
             error(
               `Component file ${fullPath} must export customId, a valid type and execute`,
-              'COMPONENT_HANDLER'
+              'COMPONENT_HANDLER',
             );
             return;
           }
@@ -58,7 +58,7 @@ export async function loadComponents(dir = join(srcDir, 'components')) {
         })
         .catch((err) => {
           error(`Failed to load component ${fullPath}: ${err.message}`, 'COMPONENT_HANDLER');
-        })
+        }),
     );
   }
 

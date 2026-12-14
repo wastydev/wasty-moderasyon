@@ -26,7 +26,10 @@ export async function execute(messages, channel, client) {
 
     const preview = [...remaining.values()]
       .slice(0, 10)
-      .map((message) => `• **${message.author?.tag ?? 'Bilinmiyor'}**: ${(message.content ?? '').slice(0, 80) || '(içerik yok)'}`)
+      .map(
+        (message) =>
+          `• **${message.author?.tag ?? 'Bilinmiyor'}**: ${(message.content ?? '').slice(0, 80) || '(içerik yok)'}`,
+      )
       .join('\n');
 
     await sendLog(
@@ -35,12 +38,8 @@ export async function execute(messages, channel, client) {
       'message',
       warnEmbed(
         'Toplu Mesaj Silme',
-        [
-          `**Kanal:** <#${channel.id}>`,
-          `**Adet:** ${remaining.size}`,
-          preview,
-        ].join('\n')
-      )
+        [`**Kanal:** <#${channel.id}>`, `**Adet:** ${remaining.size}`, preview].join('\n'),
+      ),
     );
   } catch (err) {
     error(`Toplu silme logu hatası: ${err.message}`, 'MESSAGE_LOG');

@@ -9,11 +9,9 @@ import { buildModlogsPayload } from '../../components/pager.js';
 export const data = new SlashCommandBuilder()
   .setName('modlogs')
   .setDescription('Kullanıcının ceza geçmişini gösterir.')
-  .addUserOption((option) =>
-    option.setName('user').setDescription('Kullanıcı').setRequired(true)
-  )
+  .addUserOption((option) => option.setName('user').setDescription('Kullanıcı').setRequired(true))
   .addIntegerOption((option) =>
-    option.setName('page').setDescription('Sayfa').setMinValue(1).setRequired(false)
+    option.setName('page').setDescription('Sayfa').setMinValue(1).setRequired(false),
   );
 
 export const cooldown = 2;

@@ -17,10 +17,10 @@ export const data = new SlashCommandBuilder()
       .setDescription('Saniye (0 = kapalı, maks 21600)')
       .setMinValue(0)
       .setMaxValue(21600)
-      .setRequired(true)
+      .setRequired(true),
   )
   .addChannelOption((option) =>
-    option.setName('channel').setDescription('Kanal (boşsa bu kanal)').setRequired(false)
+    option.setName('channel').setDescription('Kanal (boşsa bu kanal)').setRequired(false),
   );
 
 export const cooldown = 2;
@@ -44,11 +44,16 @@ export async function execute(interaction) {
     'punishment',
     infoEmbed(
       'Yavaş Mod Ayarlandı',
-      `**Kanal:** <#${channel.id}>\n**Süre:** ${seconds} sn\n**Yetkili:** <@${interaction.user.id}>`
-    )
+      `**Kanal:** <#${channel.id}>\n**Süre:** ${seconds} sn\n**Yetkili:** <@${interaction.user.id}>`,
+    ),
   );
 
   await interaction.editReply({
-    embeds: [success('Yavaş Mod', `<#${channel.id}> kanalı için yavaş mod **${seconds} saniye** olarak ayarlandı.`)],
+    embeds: [
+      success(
+        'Yavaş Mod',
+        `<#${channel.id}> kanalı için yavaş mod **${seconds} saniye** olarak ayarlandı.`,
+      ),
+    ],
   });
 }

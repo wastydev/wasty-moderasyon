@@ -44,6 +44,7 @@ export async function execute(interaction) {
         roleLine('Moderatör', config.roles.moderator),
         roleLine('Admin', config.roles.admin),
         roleLine('Muted', config.roles.muted),
+        roleLine('Quarantine', config.roles.quarantine),
       ].join('\n'),
     },
     {

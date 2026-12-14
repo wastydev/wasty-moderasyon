@@ -48,7 +48,7 @@ export async function loadEvents(client, dir = join(srcDir, 'events')) {
           })
           .catch((err) => {
             error(`Failed to load event ${fullPath}: ${err.message}`, 'EVENT_HANDLER');
-          })
+          }),
       );
     }
   }

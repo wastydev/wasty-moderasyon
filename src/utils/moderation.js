@@ -9,9 +9,19 @@ import { config } from '../config/config.js';
 import { canModerate } from './permissions.js';
 import { formatDuration, discordTimestamp } from './durations.js';
 import { markRecent } from './recentActions.js';
-import { createCase, countActiveWarns, escalationCount, formatCaseId } from '../managers/caseManager.js';
+import {
+  createCase,
+  countActiveWarns,
+  escalationCount,
+  formatCaseId,
+} from '../managers/caseManager.js';
 import { sendLog } from '../managers/logManager.js';
-import { success, error as errorEmbed, warn as warnEmbed, info as infoEmbed } from './embedBuilder.js';
+import {
+  success,
+  error as errorEmbed,
+  warn as warnEmbed,
+  info as infoEmbed,
+} from './embedBuilder.js';
 
 /** Escalation timeout duration (1 hour). */
 const ESCALATION_TIMEOUT_MS = 60 * 60 * 1000;
@@ -107,7 +117,14 @@ function punishmentEmbed({ type, userId, moderatorId, reason, durationMs, caseId
  * @returns {Promise<{caseId:number|null}>}
  */
 export async function executePunishment(interaction, options) {
-  const { type, target, reason = null, durationMs = null, deleteSeconds = 0, notify = true } = options;
+  const {
+    type,
+    target,
+    reason = null,
+    durationMs = null,
+    deleteSeconds = 0,
+    notify = true,
+  } = options;
   const guild = interaction.guild;
   const targetMember = target;
   const targetUser = target.user ?? target;
@@ -133,7 +150,7 @@ export async function executePunishment(interaction, options) {
         durationMs ? `**Süre:** ${formatDuration(durationMs)}` : null,
       ]
         .filter(Boolean)
-        .join('\n')
+        .join('\n'),
     );
     await notifyTarget(targetUser, dm);
   }
@@ -194,7 +211,7 @@ export async function executePunishment(interaction, options) {
       durationMs,
       caseId: row.id,
       botTag: interaction.client.user?.tag,
-    })
+    }),
   );
 
   if (type === 'warn') {
@@ -209,10 +226,12 @@ export async function executePunishment(interaction, options) {
           `**Kullanıcı:** <@${targetUser.id}>`,
           `**Tür:** ${TYPE_LABELS[type] ?? type}`,
           `**Case:** ${formatCaseId(row.id, config.cases.numberPad)}`,
-          durationMs ? `**Bitiş:** ${discordTimestamp(Math.floor(Date.now() / 1000) + Math.ceil(durationMs / 1000), 'R')}` : null,
+          durationMs
+            ? `**Bitiş:** ${discordTimestamp(Math.floor(Date.now() / 1000) + Math.ceil(durationMs / 1000), 'R')}`
+            : null,
         ]
           .filter(Boolean)
-          .join('\n')
+          .join('\n'),
       ),
     ],
   });
@@ -256,8 +275,8 @@ export async function maybeEscalate(member, client) {
       'punishment',
       warnEmbed(
         'Eskalasyon Atlandı',
-        `**Kullanıcı:** <@${member.id}>\n**Sebep:** ${check.reason}\n**Uyarı:** ${warnCount}`
-      )
+        `**Kullanıcı:** <@${member.id}>\n**Sebep:** ${check.reason}\n**Uyarı:** ${warnCount}`,
+      ),
     );
     return;
   }
@@ -277,7 +296,7 @@ export async function maybeEscalate(member, client) {
       client,
       config.channels,
       'punishment',
-      errorEmbed('Eskalasyon Hatası', `**Kullanıcı:** <@${member.id}>\n**Hata:** ${err.message}`)
+      errorEmbed('Eskalasyon Hatası', `**Kullanıcı:** <@${member.id}>\n**Hata:** ${err.message}`),
     );
     return;
   }
@@ -304,7 +323,9 @@ export async function maybeEscalate(member, client) {
         `**Uyarı:** ${warnCount}`,
         `**Case:** ${formatCaseId(row.id, config.cases.numberPad)}`,
       ].join('\n'),
-      { footer: `Case ${formatCaseId(row.id, config.cases.numberPad)} • ${client.user?.tag ?? 'Moderasyon'}` }
-    )
+      {
+        footer: `Case ${formatCaseId(row.id, config.cases.numberPad)} • ${client.user?.tag ?? 'Moderasyon'}`,
+      },
+    ),
   );
 }

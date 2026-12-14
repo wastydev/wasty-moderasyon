@@ -12,6 +12,7 @@ Discord.js v14 ve Node.js (ESM) ile yazılmış, tek sunucuya odaklı bir modera
 - Uyarı eşiklerine bağlı otomatik timeout → kick → ban
 - Tek sunucu koruması: ana sunucu dışındaki etkileşimler yok sayılır, bot başka sunucuya eklenirse ayrılır
 - Eksik yapılandırmanın açılışta raporlanması
+- ESLint, Prettier, `node:test` ve GitHub Actions CI
 
 ## Gereksinimler
 
@@ -24,7 +25,7 @@ Discord.js v14 ve Node.js (ESM) ile yazılmış, tek sunucuya odaklı bir modera
 ### 1. Bağımlılıklar
 
 ```bash
-npm install
+npm ci
 ```
 
 ### 2. Discord uygulaması
@@ -57,7 +58,13 @@ cp .env.example .env
 | `CLIENT_ID` | Uygulama ID'si |
 | `GUILD_ID` | Botun çalışacağı tek sunucunun ID'si |
 
-Opsiyonel alanların tamamı `.env.example` içinde açıklanmıştır: roller, log kanalları, otomatik moderasyon eşikleri ve ceza sistemi ayarları.
+Opsiyonel alanların tamamı `.env.example` içinde açıklanmıştır: roller, log
+kanalları, otomatik moderasyon eşikleri ve ceza sistemi ayarları.
+
+Karantina için `QUARANTINE_ROLE_ID` ayrı bir rol olarak tanımlanmalıdır. Boş
+bırakılırsa geriye dönük uyumluluk için `MUTED_ROLE_ID` kullanılır; ancak bu
+durumda `/unmute` karantinadaki bir hesabı yanlışlıkla açabilir. `/unmute`
+ayrıca yalnızca aktif bir `mute` case'i varsa rolü kaldırır.
 
 ### 5. Komutları dağıtma
 
@@ -74,6 +81,18 @@ npm run dev     # geliştirme (dosya izleme)
 npm start       # production
 ```
 
+## Scriptler
+
+| Script | Açıklama |
+|---|---|
+| `npm start` | Botu production modunda başlatır |
+| `npm run dev` | Dosya izlemeli development çalışması |
+| `npm run deploy` | Slash komutlarını guild'e dağıtır |
+| `npm test` | `node:test` testlerini çalıştırır |
+| `npm run lint` | ESLint denetimi |
+| `npm run format:check` | Prettier biçim denetimi |
+| `npm run backup` | Tutarlı SQLite yedeği alır |
+
 ## Komutlar
 
 | Komut | Açıklama |
@@ -86,7 +105,7 @@ npm start       # production
 | `/timeout` | Discord timeout (en fazla 28 gün) |
 | `/untimeout` | Timeout kaldırma |
 | `/mute` | `MUTED_ROLE_ID` ile rol bazlı susturma |
-| `/unmute` | Susturma kaldırma |
+| `/unmute` | Aktif mute case'ini kapatıp susturmayı kaldırma; karantinayı açmaz |
 | `/warn` | Uyarı kaydı, DM ve eskalasyon kontrolü |
 | `/warnings` | Aktif uyarıları listeleme, tek tek kaldırma veya temizleme |
 | `/reason` | Bir cezanın sebebini güncelleme (loglanır) |
@@ -131,7 +150,7 @@ Bir kanal tanımlı değilse ilgili log atlanır; bot çökmez ve aynı uyarıy�
 | `AUTOMOD_SPAM_WINDOW_SECONDS` | `5` | Spam penceresi |
 | `AUTOMOD_SPAM_TIMEOUT_MINUTES` | `10` | Spam timeout süresi |
 | `AUTOMOD_ACCOUNT_AGE_DAYS` | `7` | Şüpheli hesap eşiği (`0` = kapalı) |
-| `AUTOMOD_QUARANTINE` | `true` | Yeni hesabı `MUTED_ROLE_ID` ile karantinaya al |
+| `AUTOMOD_QUARANTINE` | `true` | Yeni hesabı `QUARANTINE_ROLE_ID` ile karantinaya al (boşsa `MUTED_ROLE_ID`) |
 | `RAID_JOIN_THRESHOLD` | `10` | Raid alarmı katılım eşiği |
 | `RAID_JOIN_WINDOW_SECONDS` | `60` | Raid alarmı penceresi |
 
@@ -154,7 +173,24 @@ SQLite (`better-sqlite3`, WAL modu). Dosya `data/bot.db` yolunda ilk çalıştı
 - `migrations` — uygulanan migration'lar
 - `cases` — tüm ceza kayıtları: `id`, `guild_id`, `user_id`, `moderator_id`, `type`, `reason`, `duration_ms`, `expires_at`, `active`, `created_at`
 
-Süreli cezalar 60 saniyelik veritabanı taramasıyla sonlandırılır. Manuel `/unban`, `/untimeout` ve `/unmute` ilgili case'i kapattığı için zamanlayıcı ikinci kez işlem yapmaz.
+Süreli cezalar 60 saniyelik veritabanı taramasıyla sonlandırılır. Manuel
+`/unban`, `/untimeout` ve `/unmute` ilgili case'i kapattığı için zamanlayıcı
+ikinci kez işlem yapmaz.
+
+Tarama sırasında Discord geçici bir hata döndürürse case **kapatılmaz**;
+bir sonraki taramada yeniden denenir. Böylece ağ hatası yüzünden süreli ban
+kalıcı ban'a dönüşmez.
+
+### Yedekleme
+
+```bash
+npm run backup
+```
+
+`VACUUM INTO` ile WAL veritabanının tutarlı bir kopyası `backups/` altına
+yazılır. Varsayılan olarak en yeni 7 dosya saklanır. `DB_PATH`, `BACKUP_DIR`
+ve `BACKUP_KEEP` ile yollar ve saklama sayısı değiştirilebilir. Günlük cron
+veya PM2 zamanlayıcısı ile çalıştırılması önerilir.
 
 ## Proje Yapısı
 
@@ -168,7 +204,8 @@ src/
 ├── components/      # sayfalama butonları
 ├── database/        # SQLite bağlantısı ve migration'lar
 ├── events/          # client, guild, message, interaction
-└── utils/           # env, süre, izin, ceza, logger, embed
+└── utils/           # env, süre, izin, ceza, karantina, yedek, logger, embed
+scripts/             # backup-db.js
 ```
 
 ## Testler
@@ -177,7 +214,16 @@ src/
 npm test
 ```
 
-Node'un yerleşik test runner'ı (`node:test`) kullanılır. Testler geçici bir SQLite dosyası oluşturur ve çalışma sonunda temizler.
+Node'un yerleşik test runner'ı (`node:test`) kullanılır. Testler geçici bir
+SQLite dosyası oluşturur ve çalışma sonunda temizler.
+
+```bash
+npm run lint
+npm run format:check
+```
+
+GitHub Actions her push ve pull request'te Node 22 ile `npm ci`, lint,
+format denetimi ve testleri çalıştırır.
 
 ## PM2 ile Yayınlama
 

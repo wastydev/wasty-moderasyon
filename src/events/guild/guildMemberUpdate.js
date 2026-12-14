@@ -26,15 +26,17 @@ export async function execute(oldMember, newMember, client) {
 
     if (oldMember.nickname !== newMember.nickname) {
       changes.push(
-        `**Takma ad:** ${oldMember.nickname ?? '(yok)'} → ${newMember.nickname ?? '(yok)'}`
+        `**Takma ad:** ${oldMember.nickname ?? '(yok)'} → ${newMember.nickname ?? '(yok)'}`,
       );
     }
 
     const added = newMember.roles.cache.filter((role) => !oldMember.roles.cache.has(role.id));
     const removed = oldMember.roles.cache.filter((role) => !newMember.roles.cache.has(role.id));
 
-    if (added.size > 0) changes.push(`**Eklenen roller:** ${added.map((role) => `<@&${role.id}>`).join(', ')}`);
-    if (removed.size > 0) changes.push(`**Kaldırılan roller:** ${removed.map((role) => `<@&${role.id}>`).join(', ')}`);
+    if (added.size > 0)
+      changes.push(`**Eklenen roller:** ${added.map((role) => `<@&${role.id}>`).join(', ')}`);
+    if (removed.size > 0)
+      changes.push(`**Kaldırılan roller:** ${removed.map((role) => `<@&${role.id}>`).join(', ')}`);
 
     const oldTimeout = oldMember.communicationDisabledUntilTimestamp;
     const newTimeout = newMember.communicationDisabledUntilTimestamp;
@@ -42,7 +44,7 @@ export async function execute(oldMember, newMember, client) {
       changes.push(
         newTimeout
           ? `**Timeout:** ${discordTimestamp(Math.floor(newTimeout / 1000), 'R')} bitiyor`
-          : '**Timeout:** kaldırıldı'
+          : '**Timeout:** kaldırıldı',
       );
     }
 
@@ -52,7 +54,7 @@ export async function execute(oldMember, newMember, client) {
       client,
       config.channels,
       'server',
-      infoEmbed('Üye Güncellendi', [`**Kullanıcı:** <@${newMember.id}>`, ...changes].join('\n'))
+      infoEmbed('Üye Güncellendi', [`**Kullanıcı:** <@${newMember.id}>`, ...changes].join('\n')),
     );
   } catch (err) {
     error(`Üye güncelleme logu hatası: ${err.message}`, 'SERVER_LOG');

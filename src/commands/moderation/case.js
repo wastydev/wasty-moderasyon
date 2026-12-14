@@ -13,7 +13,7 @@ export const data = new SlashCommandBuilder()
   .setName('case')
   .setDescription('Bir ceza kaydının detaylarını gösterir.')
   .addIntegerOption((option) =>
-    option.setName('case_id').setDescription('Case numarası').setRequired(true)
+    option.setName('case_id').setDescription('Case numarası').setRequired(true),
   );
 
 export const cooldown = 2;
@@ -31,7 +31,12 @@ export async function execute(interaction) {
 
   if (!row) {
     await interaction.editReply({
-      embeds: [errorEmbed('Bulunamadı', `Case ${formatCaseId(caseId, config.cases.numberPad)} bulunamadı.`)],
+      embeds: [
+        errorEmbed(
+          'Bulunamadı',
+          `Case ${formatCaseId(caseId, config.cases.numberPad)} bulunamadı.`,
+        ),
+      ],
     });
     return;
   }
@@ -42,7 +47,11 @@ export async function execute(interaction) {
     { name: 'Tür', value: row.type, inline: true },
     { name: 'Durum', value: row.active ? 'Aktif' : 'Pasif', inline: true },
     { name: 'Sebep', value: (row.reason || 'Sebep belirtilmedi').slice(0, 1000), inline: false },
-    { name: 'Tarih', value: `${discordTimestamp(row.created_at, 'F')} (${discordTimestamp(row.created_at, 'R')})`, inline: false },
+    {
+      name: 'Tarih',
+      value: `${discordTimestamp(row.created_at, 'F')} (${discordTimestamp(row.created_at, 'R')})`,
+      inline: false,
+    },
   ];
 
   if (row.duration_ms) {

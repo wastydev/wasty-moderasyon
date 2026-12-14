@@ -37,8 +37,8 @@ export async function execute(ban, client) {
         [
           `**Kullanıcı:** ${ban.user.tag} (${ban.user.id})`,
           `**Uygulayan:** ${entry?.executor?.tag ?? 'Bilinmiyor'}`,
-        ].join('\n')
-      )
+        ].join('\n'),
+      ),
     );
   } catch (err) {
     error(`Unban logu hatası: ${err.message}`, 'PUNISHMENT_LOG');

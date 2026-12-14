@@ -109,7 +109,10 @@ export function migrate() {
   }
 
   const applied = new Set(
-    db.prepare('SELECT name FROM migrations').all().map((row) => row.name)
+    db
+      .prepare('SELECT name FROM migrations')
+      .all()
+      .map((row) => row.name),
   );
 
   for (const migration of MIGRATIONS) {

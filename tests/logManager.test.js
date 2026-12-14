@@ -5,7 +5,12 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { LOG_CHANNEL_KEYS, resolveChannelId, sendLog, validateLogConfig } from '../src/managers/logManager.js';
+import {
+  LOG_CHANNEL_KEYS,
+  resolveChannelId,
+  sendLog,
+  validateLogConfig,
+} from '../src/managers/logManager.js';
 
 test('kind maps to the right channel key', () => {
   assert.equal(LOG_CHANNEL_KEYS.punishment, 'modLog');

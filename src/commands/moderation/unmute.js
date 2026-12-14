@@ -5,20 +5,19 @@
 
 import { SlashCommandBuilder, PermissionFlagsBits } from 'discord.js';
 import { config } from '../../config/config.js';
-import { deactivateActiveCases } from '../../managers/caseManager.js';
+import { deactivateActiveCases, hasActiveCases } from '../../managers/caseManager.js';
 import { sendLog } from '../../managers/logManager.js';
 import { canModerate } from '../../utils/permissions.js';
+import { getUnmuteBlockReason } from '../../utils/unmuteGuard.js';
 import { success, error as errorEmbed } from '../../utils/embedBuilder.js';
 
 export const data = new SlashCommandBuilder()
   .setName('unmute')
   .setDescription('Kullanıcının susturulmuş rolünü kaldırır.')
   .addUserOption((option) =>
-    option.setName('user').setDescription('Susturması kaldırılacak kullanıcı').setRequired(true)
+    option.setName('user').setDescription('Susturması kaldırılacak kullanıcı').setRequired(true),
   )
-  .addStringOption((option) =>
-    option.setName('reason').setDescription('Sebep').setRequired(false)
-  );
+  .addStringOption((option) => option.setName('reason').setDescription('Sebep').setRequired(false));
 
 export const cooldown = 2;
 export const category = 'Moderation';
@@ -56,6 +55,37 @@ export async function execute(interaction) {
     return;
   }
 
+  const blockReason = getUnmuteBlockReason({
+    isQuarantined: Boolean(
+      config.roles.quarantine && member.roles.cache.has(config.roles.quarantine),
+    ),
+    hasActiveMute: hasActiveCases(config.guildId, member.id, ['mute']),
+  });
+
+  if (blockReason === 'quarantined') {
+    await interaction.editReply({
+      embeds: [
+        errorEmbed(
+          'Karantina Aktif',
+          'Bu üye karantinada. `/unmute` karantinayı kaldırmaz; yetkili karantina akışını kullanın.',
+        ),
+      ],
+    });
+    return;
+  }
+
+  if (blockReason === 'no-active-mute') {
+    await interaction.editReply({
+      embeds: [
+        errorEmbed(
+          'Aktif Susturma Yok',
+          "Bu üyenin bot tarafından kaydedilmiş aktif bir susturma case'i yok. Rol elle kaldırılmadı.",
+        ),
+      ],
+    });
+    return;
+  }
+
   const reason = interaction.options.getString('reason');
 
   try {
@@ -79,11 +109,13 @@ export async function execute(interaction) {
         `**Kullanıcı:** <@${member.id}>`,
         `**Yetkili:** <@${interaction.user.id}>`,
         `**Sebep:** ${reason || 'Sebep belirtilmedi'}`,
-      ].join('\n')
-    )
+      ].join('\n'),
+    ),
   );
 
   await interaction.editReply({
-    embeds: [success('Susturma Kaldırıldı', `<@${member.id}> kullanıcısının susturması kaldırıldı.`)],
+    embeds: [
+      success('Susturma Kaldırıldı', `<@${member.id}> kullanıcısının susturması kaldırıldı.`),
+    ],
   });
 }

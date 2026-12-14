@@ -12,10 +12,10 @@ import { EmbedBuilder } from 'discord.js';
  * @enum {number}
  */
 const EmbedColor = {
-  SUCCESS: 0x57F287, // Green
-  ERROR: 0xED4245,   // Red
-  WARN: 0xFEE75C,    // Yellow
-  INFO: 0x5865F2,    // Blurple (Discord brand)
+  SUCCESS: 0x57f287, // Green
+  ERROR: 0xed4245, // Red
+  WARN: 0xfee75c, // Yellow
+  INFO: 0x5865f2, // Blurple (Discord brand)
 };
 
 /**

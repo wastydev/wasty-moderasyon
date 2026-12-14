@@ -18,7 +18,7 @@ export const data = new SlashCommandBuilder()
       .setName('command')
       .setDescription('Detayını görmek istediğiniz komut')
       .setRequired(false)
-      .setAutocomplete(true)
+      .setAutocomplete(true),
   );
 
 export const cooldown = 3;
@@ -82,9 +82,7 @@ async function sendCommandOverview(interaction) {
 
   const fields = [];
   for (const [categoryName, categoryCommands] of grouped.entries()) {
-    const lines = categoryCommands.map(
-      (cmd) => `**/${cmd.data.name}** — ${cmd.data.description}`
-    );
+    const lines = categoryCommands.map((cmd) => `**/${cmd.data.name}** — ${cmd.data.description}`);
     fields.push({
       name: `📂 ${categoryName} (${categoryCommands.length})`,
       value: lines.join('\n'),
@@ -97,7 +95,7 @@ async function sendCommandOverview(interaction) {
     {
       fields,
       footer: `İsteyen: ${interaction.user.tag}`,
-    }
+    },
   );
 
   await interaction.editReply({ embeds: [embed] });
@@ -117,7 +115,7 @@ async function sendCommandDetail(interaction, requested) {
   if (!command) {
     const embed = warn(
       'Komut Bulunamadı',
-      `\`/${requested}\` adında bir komutum yok. Tüm liste için \`/help\` kullanın.`
+      `\`/${requested}\` adında bir komutum yok. Tüm liste için \`/help\` kullanın.`,
     );
     await interaction.editReply({ embeds: [embed] });
     return;

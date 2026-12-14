@@ -41,17 +41,26 @@ export async function loadCommands(dir = join(srcDir, 'commands')) {
             const command = module.data;
 
             if (!command || !command.name) {
-              error(`Command file ${fullPath} does not export a valid 'data' property`, 'COMMAND_HANDLER');
+              error(
+                `Command file ${fullPath} does not export a valid 'data' property`,
+                'COMMAND_HANDLER',
+              );
               return;
             }
 
             if (typeof module.execute !== 'function') {
-              error(`Command file ${fullPath} does not export an 'execute' function`, 'COMMAND_HANDLER');
+              error(
+                `Command file ${fullPath} does not export an 'execute' function`,
+                'COMMAND_HANDLER',
+              );
               return;
             }
 
             if (commands.has(command.name)) {
-              warn(`Duplicate command name '${command.name}' from ${fullPath} overrides an existing registration`, 'COMMAND_HANDLER');
+              warn(
+                `Duplicate command name '${command.name}' from ${fullPath} overrides an existing registration`,
+                'COMMAND_HANDLER',
+              );
             }
 
             commands.set(command.name, {
@@ -62,7 +71,7 @@ export async function loadCommands(dir = join(srcDir, 'commands')) {
           })
           .catch((err) => {
             error(`Failed to load command ${fullPath}: ${err.message}`, 'COMMAND_HANDLER');
-          })
+          }),
       );
     }
   }

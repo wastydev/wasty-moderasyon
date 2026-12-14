@@ -108,7 +108,7 @@ export async function validateLogConfig(client, channels, roles, guildId) {
   const ok = [];
   const missing = [];
 
-  for (const [kind, key] of Object.entries(LOG_CHANNEL_KEYS)) {
+  for (const key of Object.values(LOG_CHANNEL_KEYS)) {
     const id = channels?.[key];
     if (!id) {
       missing.push(key);
@@ -126,9 +126,7 @@ export async function validateLogConfig(client, channels, roles, guildId) {
     }
   }
 
-  const guild = guildId
-    ? client.guilds?.cache?.get(guildId)
-    : client.guilds?.cache?.first();
+  const guild = guildId ? client.guilds?.cache?.get(guildId) : client.guilds?.cache?.first();
 
   if (guild) {
     for (const [name, id] of Object.entries(roles ?? {})) {
@@ -139,7 +137,10 @@ export async function validateLogConfig(client, channels, roles, guildId) {
       }
       if (guild.roles.cache.has(id)) {
         ok.push(`role:${name}`);
-        info(`[CONFIG] ${name.toUpperCase()}_ROLE_ID ✅ @${guild.roles.cache.get(id)?.name ?? id}`, 'CONFIG');
+        info(
+          `[CONFIG] ${name.toUpperCase()}_ROLE_ID ✅ @${guild.roles.cache.get(id)?.name ?? id}`,
+          'CONFIG',
+        );
       } else {
         missing.push(`role:${name}`);
         warn(`[CONFIG] ${name.toUpperCase()}_ROLE_ID ❌ rol bulunamadı (${id})`, 'CONFIG');
@@ -148,7 +149,10 @@ export async function validateLogConfig(client, channels, roles, guildId) {
   }
 
   if (missing.length > 0) {
-    error(`${missing.length} yapılandırma hedefi eksik/bulunamadı; ilgili log ve özellikler atlanacak.`, 'CONFIG');
+    error(
+      `${missing.length} yapılandırma hedefi eksik/bulunamadı; ilgili log ve özellikler atlanacak.`,
+      'CONFIG',
+    );
   }
 
   return { ok, missing };

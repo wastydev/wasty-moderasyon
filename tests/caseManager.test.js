@@ -55,7 +55,13 @@ test('warn lifecycle: count, deactivate, escalation count', () => {
 });
 
 test('due cases and manual deactivation', () => {
-  const c = cases.createCase({ guildId: 'g', userId: 'd', moderatorId: 'm', type: 'mute', durationMs: 1000 });
+  const c = cases.createCase({
+    guildId: 'g',
+    userId: 'd',
+    moderatorId: 'm',
+    type: 'mute',
+    durationMs: 1000,
+  });
   assert.ok(cases.getDueCases(Math.floor(Date.now() / 1000) + 5).some((r) => r.id === c.id));
   cases.deactivateActiveCases('g', 'd', ['mute']);
   assert.ok(!cases.getDueCases(Math.floor(Date.now() / 1000) + 5).some((r) => r.id === c.id));
@@ -72,13 +78,43 @@ test('pagination returns pages', () => {
 });
 
 test('deactivateWarn only affects active warning cases', () => {
-  const mute = cases.createCase({ guildId: 'g', userId: 'x', moderatorId: 'm', type: 'mute', durationMs: 60000 });
+  const mute = cases.createCase({
+    guildId: 'g',
+    userId: 'x',
+    moderatorId: 'm',
+    type: 'mute',
+    durationMs: 60000,
+  });
   assert.equal(cases.deactivateWarn(mute.id), false);
   assert.equal(cases.getCase(mute.id).active, 1);
 
-  const warn = cases.createCase({ guildId: 'g', userId: 'x', moderatorId: 'm', type: 'warn', reason: 'test' });
+  const warn = cases.createCase({
+    guildId: 'g',
+    userId: 'x',
+    moderatorId: 'm',
+    type: 'warn',
+    reason: 'test',
+  });
   assert.equal(cases.deactivateWarn(warn.id), true);
   assert.equal(cases.getCase(warn.id).active, 0);
   assert.equal(cases.deactivateWarn(warn.id), false);
   assert.equal(cases.deactivateWarn(999999), false);
+});
+
+test('hasActiveCases only matches requested active case types', () => {
+  const mute = cases.createCase({
+    guildId: 'g',
+    userId: 'q',
+    moderatorId: 'm',
+    type: 'mute',
+    durationMs: 60000,
+  });
+  assert.equal(cases.hasActiveCases('g', 'q', ['mute']), true);
+
+  cases.deactivateCase(mute.id);
+  assert.equal(cases.hasActiveCases('g', 'q', ['mute']), false);
+
+  cases.createCase({ guildId: 'g', userId: 'q', moderatorId: 'm', type: 'warn', reason: 'test' });
+  assert.equal(cases.hasActiveCases('g', 'q', ['mute']), false);
+  assert.equal(cases.hasActiveCases('g', 'q', []), false);
 });

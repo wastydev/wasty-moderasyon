@@ -56,19 +56,22 @@ async function logExpiry(client, row, action, status) {
           ? `**Uygulanan:** ${action}`
           : '**Durum:** aksiyon gerekmedi (üye veya kayıt yok)',
       ].join('\n'),
-      { footer: `Case ${formatCaseId(row.id, config.cases.numberPad)} • ${client.user?.tag ?? 'Moderasyon'}` }
-    )
+      {
+        footer: `Case ${formatCaseId(row.id, config.cases.numberPad)} • ${client.user?.tag ?? 'Moderasyon'}`,
+      },
+    ),
   );
 }
 
 /**
- * Resolves one expired case. Always deactivates the case, even when the
- * action is unnecessary (member left, ban already removed, role missing).
+ * Resolves one expired case. The case is deactivated only after a
+ * successful or unnecessary action; a transient Discord error leaves it
+ * active so the next sweep retries instead of losing the punishment.
  * @param {import('discord.js').Client} client
  * @param {object} row - Case row
  * @returns {Promise<void>}
  */
-async function resolveCase(client, row) {
+export async function resolveCase(client, row) {
   const action = resolveExpiryAction(row.type);
   if (!action) {
     deactivateCase(row.id);
@@ -76,6 +79,7 @@ async function resolveCase(client, row) {
   }
 
   let status = 'applied';
+  let resolved = false;
 
   try {
     const guild = client.guilds.cache.get(row.guild_id);
@@ -101,10 +105,11 @@ async function resolveCase(client, row) {
     }
 
     await logExpiry(client, row, action, status);
+    resolved = true;
   } catch (err) {
     error(`Süre bitirme hatası (case ${row.id}): ${err.message}`, 'SCHEDULER');
   } finally {
-    deactivateCase(row.id);
+    if (resolved) deactivateCase(row.id);
   }
 }
 

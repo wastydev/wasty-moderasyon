@@ -22,6 +22,6 @@ export async function execute(role, client) {
     client,
     config.channels,
     'server',
-    warnEmbed('Rol Silindi', `**Ad:** ${role.name}\n**ID:** ${role.id}`)
+    warnEmbed('Rol Silindi', `**Ad:** ${role.name}\n**ID:** ${role.id}`),
   );
 }

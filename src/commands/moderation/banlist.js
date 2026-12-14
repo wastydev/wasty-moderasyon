@@ -11,7 +11,7 @@ export const data = new SlashCommandBuilder()
   .setName('banlist')
   .setDescription('Sunucudaki yasaklı kullanıcıları listeler.')
   .addIntegerOption((option) =>
-    option.setName('page').setDescription('Sayfa').setMinValue(1).setRequired(false)
+    option.setName('page').setDescription('Sayfa').setMinValue(1).setRequired(false),
   );
 
 export const cooldown = 2;

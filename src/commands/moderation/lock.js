@@ -12,11 +12,9 @@ export const data = new SlashCommandBuilder()
   .setName('lock')
   .setDescription('Kanalı gönderilere kapatır.')
   .addChannelOption((option) =>
-    option.setName('channel').setDescription('Kanal (boşsa bu kanal)').setRequired(false)
+    option.setName('channel').setDescription('Kanal (boşsa bu kanal)').setRequired(false),
   )
-  .addStringOption((option) =>
-    option.setName('reason').setDescription('Sebep').setRequired(false)
-  );
+  .addStringOption((option) => option.setName('reason').setDescription('Sebep').setRequired(false));
 
 export const cooldown = 2;
 export const category = 'Moderation';
@@ -34,7 +32,7 @@ export async function execute(interaction) {
   await channel.permissionOverwrites.edit(
     interaction.guild.roles.everyone,
     { SendMessages: false },
-    { reason: reason ?? `Kanal kilitlendi — ${interaction.user.tag}` }
+    { reason: reason ?? `Kanal kilitlendi — ${interaction.user.tag}` },
   );
 
   await sendLog(
@@ -43,8 +41,8 @@ export async function execute(interaction) {
     'punishment',
     infoEmbed(
       'Kanal Kilitlendi',
-      `**Kanal:** <#${channel.id}>\n**Yetkili:** <@${interaction.user.id}>\n**Sebep:** ${reason || 'Sebep belirtilmedi'}`
-    )
+      `**Kanal:** <#${channel.id}>\n**Yetkili:** <@${interaction.user.id}>\n**Sebep:** ${reason || 'Sebep belirtilmedi'}`,
+    ),
   );
 
   await interaction.editReply({

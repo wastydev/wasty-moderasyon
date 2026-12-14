@@ -11,15 +11,14 @@ import { success, error as errorEmbed, info as infoEmbed } from '../../utils/emb
 export const data = new SlashCommandBuilder()
   .setName('nickname')
   .setDescription('Kullanıcının takma adını değiştirir.')
-  .addUserOption((option) =>
-    option.setName('user').setDescription('Kullanıcı').setRequired(true)
-  )
+  .addUserOption((option) => option.setName('user').setDescription('Kullanıcı').setRequired(true))
   .addStringOption((option) =>
-    option.setName('nickname').setDescription('Yeni takma ad (boşsa sıfırlanır)').setRequired(false)
+    option
+      .setName('nickname')
+      .setDescription('Yeni takma ad (boşsa sıfırlanır)')
+      .setRequired(false),
   )
-  .addStringOption((option) =>
-    option.setName('reason').setDescription('Sebep').setRequired(false)
-  );
+  .addStringOption((option) => option.setName('reason').setDescription('Sebep').setRequired(false));
 
 export const cooldown = 2;
 export const category = 'Moderation';
@@ -57,11 +56,16 @@ export async function execute(interaction) {
     'server',
     infoEmbed(
       'Takma Ad Değişti',
-      `**Kullanıcı:** <@${member.id}>\n**Yetkili:** <@${interaction.user.id}>\n**Yeni:** ${nickname || '(sıfırlandı)'}`
-    )
+      `**Kullanıcı:** <@${member.id}>\n**Yetkili:** <@${interaction.user.id}>\n**Yeni:** ${nickname || '(sıfırlandı)'}`,
+    ),
   );
 
   await interaction.editReply({
-    embeds: [success('Takma Ad Güncellendi', `<@${member.id}> için takma ad ${nickname ? `**${nickname}**` : 'sıfırlandı'}.`)],
+    embeds: [
+      success(
+        'Takma Ad Güncellendi',
+        `<@${member.id}> için takma ad ${nickname ? `**${nickname}**` : 'sıfırlandı'}.`,
+      ),
+    ],
   });
 }

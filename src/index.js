@@ -4,7 +4,7 @@
  * graceful shutdown, and global error handlers.
  */
 
-import { Client, GatewayIntentBits, Partials, Collection } from 'discord.js';
+import { Client, GatewayIntentBits, Partials } from 'discord.js';
 import { config } from './config/config.js';
 import { loadCommands, commands } from './handlers/commandHandler.js';
 import { loadEvents } from './handlers/eventHandler.js';
@@ -30,12 +30,7 @@ function createClient() {
       GatewayIntentBits.GuildModeration,
       GatewayIntentBits.GuildVoiceStates,
     ],
-    partials: [
-      Partials.Message,
-      Partials.Channel,
-      Partials.User,
-      Partials.GuildMember,
-    ],
+    partials: [Partials.Message, Partials.Channel, Partials.User, Partials.GuildMember],
   });
 }
 
@@ -102,7 +97,7 @@ initialize(client).catch((err) => {
 });
 
 // Global error handlers
-process.on('unhandledRejection', (reason, promise) => {
+process.on('unhandledRejection', (reason) => {
   error(`Unhandled Promise Rejection: ${reason}`, 'PROCESS');
   console.error(reason);
 });

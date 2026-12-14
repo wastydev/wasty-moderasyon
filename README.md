@@ -1,170 +1,170 @@
-# Discord.js v14 Bot Boilerplate
+# Discord.js v14 Bot Taslağı
 
-A production-grade, highly scalable, and modular Discord.js v14 bot boilerplate using Node.js with ESM (`"type": "module"`). The codebase is kept clean and minimal—featuring `/ping` and a self-updating `/help` command—while the underlying architecture is enterprise-ready for future expansion.
+Node.js ESM (`"type": "module"`) kullanan, üretim seviyesinde, yüksek ölçeklenebilir ve modüler bir Discord.js v14 bot taslağı. Kod tabanı temiz ve sade tutulmuştur — `/ping` ve kendini güncelleyen `/help` komutunu içerir — altta yatan mimari ise ilerideki genişlemeler için kurumsal düzeyde hazırdır.
 
-## Features
+## Özellikler
 
-- **ESM Modules** — Native ES modules with `"type": "module"`
-- **Dynamic Command Loader** — Recursive auto-loading of slash commands from `src/commands/`, with duplicate-name and missing-`execute` validation
-- **Self-Updating `/help`** — Lists every registered command grouped by category, read live from the command registry; includes per-command detail view and autocomplete
-- **Dynamic Event Loader** — Recursive auto-loading of client events with `once`/`on` support
-- **Component Handlers** — Modular handlers for Buttons, Select Menus, and Modals with `customId` prefix routing
-- **Slash Command Deployment** — Guild-specific (dev) or global (prod) deployment via `npm run deploy`
-- **Cooldown System** — Per-command, per-user cooldown management via `Collection`
-- **Permission Checks** — User and bot permission validation for every command
-- **Error Boundaries** — Try/catch at every level with structured error reporting
-- **Graceful Shutdown** — Proper cleanup on `SIGINT`/`SIGTERM`
-- **Global Error Handlers** — `unhandledRejection`, `uncaughtException`, and `client.on('error')`
-- **Structured Logger** — Color-coded console output with timestamps and log levels
-- **Embed Builder** — Standardized embed factory (`success`, `error`, `warn`, `info`)
-- **SQLite Data Layer** — Persistent storage via `better-sqlite3` with WAL mode, a versioned migration runner, and per-guild key-value settings helpers
-- **PM2 Config** — Production-ready process manager configuration
-- **Strict Config Validation** — Fails fast if required env vars are missing
+- **ESM Modülleri** — `"type": "module"` ile yerel ES modülleri
+- **Dinamik Komut Yükleyici** — `src/commands/` altındaki slash komutlarını recursive olarak otomatik yükler; duplicate ad ve eksik `execute` doğrulaması yapar
+- **Kendini Güncelleyen `/help`** — Komut kayıt defterinden canlı okur, tüm komutları kategoriye göre gruplu listeler; komut başına detay görünümü ve otomatik tamamlama içerir
+- **Dinamik Etkinlik Yükleyici** — Client etkinliklerini `once`/`on` desteğiyle recursive olarak otomatik yükler
+- **Komponent Yöneticileri** — Buton, seçim menüsü ve modal için `customId` prefix yönlendirmesiyle modüler handler'lar
+- **Slash Komut Dağıtımı** — `npm run deploy` ile sunucuya özel (dev) veya global (prod) dağıtım
+- **Cooldown Sistemi** — Komut ve kullanıcı bazında, bypass'a kapalı cooldown yönetimi
+- **Yetki Kontrolleri** — Her komutta kullanıcı ve bot izni doğrulaması
+- **Error Boundaries** — Her katmanda try/catch ve yapılandırılmış hata raporlama
+- **Graceful Shutdown** — `SIGINT`/`SIGTERM` üzerinde düzgün temizlik
+- **Global Hata Yakalayıcılar** — `unhandledRejection`, `uncaughtException` ve `client.on('error')`
+- **Yapılandırılmış Logger** — Renk kodlu, zaman damgalı ve seviyeli konsol çıktısı
+- **Embed Builder** — Standartlaştırılmış embed fabrikası (`success`, `error`, `warn`, `info`)
+- **SQLite Veri Katmanı** — `better-sqlite3` ile kalıcı depolama: WAL modu, sürümlenmiş migration runner ve sunucu bazlı key-value ayar yardımcıları
+- **PM2 Yapılandırması** — Üretim için hazır process manager ayarları
+- **Katı Yapılandırma Doğrulaması** — Zorunlu env değişkenleri eksikse hızlıca başarısız olur
 
-## Directory Structure
+## Klasör Yapısı
 
 ```
 src/
-├── index.js                    # Main entry point, client init, graceful shutdown
+├── index.js                    # Ana giriş noktası, client kurulumu, graceful shutdown
 ├── config/
-│   └── config.js               # Environment validation and configuration
+│   └── config.js               # Ortam değişkeni doğrulama ve yapılandırma
 ├── handlers/
-│   ├── commandHandler.js       # Dynamic slash command loader
-│   ├── deployCommands.js       # REST command deployment script
-│   ├── eventHandler.js         # Dynamic event loader (once/on)
-│   └── componentHandler.js     # Button/Select/Modal handler registry
+│   ├── commandHandler.js       # Dinamik slash command yükleyici
+│   ├── deployCommands.js       # REST komut dağıtım betiği
+│   ├── eventHandler.js         # Dinamik etkinlik yükleyici (once/on)
+│   └── componentHandler.js     # Buton/seçim/modal handler kayıt defteri
 ├── commands/
 │   └── utility/
-│       ├── help.js               # /help — self-updating command list
-│       └── ping.js               # /ping slash command
+│       ├── help.js             # /help — kendini güncelleyen komut listesi
+│       └── ping.js             # /ping slash komutu
+├── database/
+│   ├── db.js                   # SQLite bağlantısı + sorgu yardımcıları
+│   ├── migrate.js              # Sürümlenmiş migration runner
+│   └── guildSettings.js        # Sunucu bazlı key-value ayar deposu
 ├── events/
 │   ├── client/
-│   │   └── ready.js            # ClientReady event
+│   │   └── ready.js            # ClientReady etkinliği
 │   └── interaction/
-│       └── interactionCreate.js # Unified interaction router
-├── database/
-│   ├── db.js                   # SQLite connection + query helpers
-│   ├── migrate.js              # Versioned migration runner
-│   └── guildSettings.js        # Per-guild key-value settings store
+│       └── interactionCreate.js # Teklâmlı etkileşim yönlendirici
 └── utils/
-    ├── logger.js               # Structured color-coded logger
-    └── embedBuilder.js         # Standardized embed helper factory
+    ├── logger.js               # Yapılandırılmış, renk kodlu logger
+    └── embedBuilder.js         # Standartlaştırılmış embed fabrikası
 ```
 
-## Installation
+## Kurulum
 
-1. **Clone the repository**
+1. **Depoyu klonlayın**
    ```bash
-   git clone <repository-url>
-   cd discord-bot-boilerplate
+   git clone https://github.com/wastydev/wasty-taslak.git
+   cd wasty-taslak
    ```
 
-2. **Install dependencies**
+2. **Bağımlılıkları yükleyin**
    ```bash
    npm install
    ```
 
-3. **Set up environment variables**
+3. **Ortam değişkenlerini ayarlayın**
    ```bash
    cp .env.example .env
    ```
-   Edit `.env` and fill in your `DISCORD_TOKEN`, `CLIENT_ID`, and optionally `DEV_GUILD_ID`.
+   `.env` dosyasını düzenleyin; `DISCORD_TOKEN`, `CLIENT_ID` ve opsiyonel olarak `DEV_GUILD_ID` değerlerini girin.
 
-4. **Create a Discord application**
-   - Go to the [Discord Developer Portal](https://discord.com/developers/applications)
-   - Create a new application
-   - Copy the **Application ID** to `CLIENT_ID`
-   - Copy the **Bot Token** to `DISCORD_TOKEN`
-   - Enable the following Privileged Gateway Intents:
+4. **Bir Discord uygulaması oluşturun**
+   - [Discord Developer Portal](https://discord.com/developers/applications) adresine gidin
+   - Yeni bir uygulama oluşturun
+   - **Application ID** değerini `CLIENT_ID` alanına kopyalayın
+   - **Bot Token** değerini `DISCORD_TOKEN` alanına kopyalayın
+   - Şu Privileged Gateway Intent'leri etkinleştirin:
      - `SERVER MEMBERS INTENT`
      - `MESSAGE CONTENT INTENT`
 
-5. **Deploy slash commands**
+5. **Slash komutlarını dağıtın**
    ```bash
-   # Development (guild-specific, instant)
+   # Development (sunucuya özel, anında)
    NODE_ENV=development npm run deploy
 
-   # Production (global, up to 1 hour propagation)
+   # Production (global, Discord tarafında 1 saate kadar gecikme olur)
    NODE_ENV=production npm run deploy
 
-   # Force global deployment even in development mode
+   # Development modundayken bile global dağıtımı zorla
    npm run deploy -- --global
    ```
 
-## Running the Bot
+## Botu Çalıştırma
 
 ### Development
 ```bash
 npm run dev
 ```
-Uses `node --watch` for automatic restarts on file changes.
+Dosya değişikliklerinde otomatik yeniden başlatma için `node --watch` kullanır.
 
 ### Production
 ```bash
 npm start
 ```
 
-### With PM2 (Recommended for VPS)
+### PM2 ile (VPS için önerilir)
 ```bash
-# Install PM2 globally
+# PM2'yi global olarak yükleyin
 npm install -g pm2
 
-# Start with ecosystem config
+# Ecosystem config ile başlatın
 pm2 start ecosystem.config.cjs --env production
 
-# View logs
+# Logları görüntüleyin
 pm2 logs discord-bot
 
-# Monitor
+# İzleme
 pm2 monit
 ```
 
-## Available Scripts
+## Kullanılabilir Scriptler
 
-| Script | Description |
-|--------|-------------|
-| `npm start` | Start the bot in production mode |
-| `npm run dev` | Start the bot with file watcher (development) |
-| `npm run deploy` | Deploy slash commands to Discord (guild in dev, global in prod) |
-| `npm run deploy -- --global` | Force global deployment regardless of environment |
+| Script | Açıklama |
+|--------|----------|
+| `npm start` | Botu production modunda başlatır |
+| `npm run dev` | Botu dosya izleyiciyle başlatır (development) |
+| `npm run deploy` | Slash komutlarını Discord'a dağıtır (dev'de sunucuya, prod'da global) |
+| `npm run deploy -- --global` | Ortamdan bağımsız olarak global dağıtımı zorlar |
 
-## Adding New Commands
+## Veritabanı
 
-1. Create a new file in `src/commands/<category>/` (e.g., `src/commands/moderation/kick.js`)
-2. Export the following properties:
-   - `data` — A `SlashCommandBuilder` instance
-   - `cooldown` — Cooldown in seconds (optional, defaults to 3)
-   - `category` — Command category string
-   - `devOnly` — Boolean, restricts to bot owner
-   - `userPermissions` — Array of required Discord permissions
-   - `botPermissions` — Array of required bot Discord permissions
-   - `execute(interaction, client)` — Async function to run the command
-   - `autocomplete(interaction, client)` — Optional autocomplete handler
+Bot, SQLite veri katmanıyla gelir (`better-sqlite3`, WAL modu). Veritabanı dosyası `data/bot.db` yolunda bulunur ve ilk çalıştırmada otomatik oluşturulur — migration'lar idempotent şekilde uygulanır ve bir `migrations` tablosunda takip edilir.
 
-The command loader will automatically discover and register your command. The `/help` command reads the live command registry, so every new command appears in its list and autocomplete without any extra work.
+- `src/database/db.js` — Bağlantı ve `run`/`get`/`all` sorgu yardımcıları
+- `src/database/migrate.js` — Şemayı geliştirmek için `MIGRATIONS` listesine yeni bir kayıt ekleyin; uygulanmış bir migration'ı asla düzenlemeyin
+- `src/database/guildSettings.js` — `getGuildSetting`, `setGuildSetting`, `getAllGuildSettings` yardımcıları. Değerler JSON olarak saklanır, dolayısıyla her serileştirilebilir değer güvenle dolaşır. Anahtara `null` atamak kaydı siler.
 
-> **Note:** Commands missing an `execute` function or exporting invalid metadata are rejected at startup with a clear log message instead of crashing the bot later.
+Bağlantı, komutlar yüklenmeden önce açılır ve graceful shutdown'da kapatılır.
 
-## Adding New Events
+## Yeni Komut Ekleme
 
-1. Create a new file in `src/events/client/` or `src/events/interaction/`
-2. Export:
-   - `name` — Event name (e.g., `ready`, `messageCreate`)
-   - `once` — Boolean, whether to use `client.once()` instead of `client.on()`
-   - `execute(...args, client)` — Async function to handle the event
+1. `src/commands/<kategori>/` altında yeni bir dosya oluşturun (örn. `src/commands/moderation/kick.js`)
+2. Şu özellikleri dışa aktarın:
+   - `data` — Bir `SlashCommandBuilder` örneği
+   - `cooldown` — Saniye cinsinden cooldown (opsiyonel, varsayılan 3)
+   - `category` — Komut kategorisi metni
+   - `devOnly` — Boolean, bot sahibiyle sınırlar
+   - `userPermissions` — Gerekli Discord izinleri dizisi
+   - `botPermissions` — Bot için gerekli Discord izinleri dizisi
+   - `execute(interaction, client)` — Komutu çalıştıran async fonksiyon
+   - `autocomplete(interaction, client)` — Opsiyonel otomatik tamamlama handler'ı
 
-The event loader will automatically register your event.
+Komut yükleyici komutunuzu otomatik keşfeder ve kaydeder. `/help` komutu canlı komut kayıt defterinden okuduğu için her yeni komut listeye ve otomatik tamamlamaya ekstra bir iş yapmadan dahil olur.
 
-## Database
+> **Not:** `execute` fonksiyonu eksik olan veya geçersiz metadata dışa aktaran komutlar, ileride botu çökertmek yerine startup'ta net bir log mesajıyla reddedilir.
 
-The bot ships with a SQLite data layer (`better-sqlite3`, WAL mode). The database file lives at `data/bot.db` and is created automatically on first run — migrations apply idempotently and are tracked in a `migrations` table.
+## Yeni Etkinlik Ekleme
 
-- `src/database/db.js` — Connection and `run`/`get`/`all` query helpers
-- `src/database/migrate.js` — Add a new object to the `MIGRATIONS` list to evolve the schema; never edit an already-applied migration
-- `src/database/guildSettings.js` — `getGuildSetting`, `setGuildSetting`, `getAllGuildSettings` helpers. Values are stored as JSON, so any serializable value round-trips. Setting a key to `null` deletes it.
+1. `src/events/client/` veya `src/events/interaction/` altında yeni bir dosya oluşturun
+2. Şunları dışa aktarın:
+   - `name` — Etkinlik adı (örn. `ready`, `messageCreate`)
+   - `once` — Boolean; `true` ise `client.on()` yerine `client.once()` kullanılır
+   - `execute(...args, client)` — Etkinliği işleyen async fonksiyon
 
-The connection is opened before commands load and closed on graceful shutdown.
+Etkinlik yükleyici etkinliğinizi otomatik kaydeder.
 
-## License
+## Lisans
 
-ISC License
+ISC Lisansı

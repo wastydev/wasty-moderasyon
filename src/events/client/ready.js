@@ -8,6 +8,7 @@ import { ActivityType } from 'discord.js';
 import { config } from '../../config/config.js';
 import { validateLogConfig } from '../../managers/logManager.js';
 import { startScheduler } from '../../managers/punishmentScheduler.js';
+import { resolveQuarantineRoleId } from '../../utils/quarantine.js';
 import { info, warn } from '../../utils/logger.js';
 
 export const name = 'ready';
@@ -26,13 +27,25 @@ export async function execute(client) {
   }
 
   if (!client.guilds.cache.has(config.guildId)) {
-    warn(`Ana sunucu (GUILD_ID=${config.guildId}) önbellekte yok; komutlar çalışmayabilir.`, 'READY');
+    warn(
+      `Ana sunucu (GUILD_ID=${config.guildId}) önbellekte yok; komutlar çalışmayabilir.`,
+      'READY',
+    );
   }
 
   await validateLogConfig(client, config.channels, config.roles, config.guildId);
 
-  if (config.automod.enabled && config.automod.quarantine && !config.roles.muted) {
-    warn('AUTOMOD_QUARANTINE açık ama MUTED_ROLE_ID boş; karantina devre dışı.', 'CONFIG');
+  const quarantineRoleId = resolveQuarantineRoleId(config.roles);
+  if (config.automod.enabled && config.automod.quarantine && !quarantineRoleId) {
+    warn(
+      'AUTOMOD_QUARANTINE açık ama QUARANTINE_ROLE_ID/MUTED_ROLE_ID boş; karantina devre dışı.',
+      'CONFIG',
+    );
+  } else if (config.automod.quarantine && !config.roles.quarantine && config.roles.muted) {
+    warn(
+      'QUARANTINE_ROLE_ID boş; karantina MUTED_ROLE_ID ile çalışıyor. Ayrı karantina rolü önerilir.',
+      'CONFIG',
+    );
   }
 
   startScheduler(client);

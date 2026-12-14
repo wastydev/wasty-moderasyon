@@ -18,7 +18,7 @@ export async function execute(guild) {
 
   warn(
     `Bot ana sunucu dışına eklendi (${guild.name} / ${guild.id}); otomatik ayrılıyor.`,
-    'GUILD_GUARD'
+    'GUILD_GUARD',
   );
 
   await guild.leave().catch(() => {});

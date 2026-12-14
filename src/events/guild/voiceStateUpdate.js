@@ -28,7 +28,11 @@ export async function execute(oldState, newState, client) {
       events.push(`**Katıldı:** <#${newState.channelId}>`);
     } else if (oldState.channelId && !newState.channelId) {
       events.push(`**Ayrıldı:** <#${oldState.channelId}>`);
-    } else if (oldState.channelId && newState.channelId && oldState.channelId !== newState.channelId) {
+    } else if (
+      oldState.channelId &&
+      newState.channelId &&
+      oldState.channelId !== newState.channelId
+    ) {
       events.push(`**Taşındı:** <#${oldState.channelId}> → <#${newState.channelId}>`);
     }
 
@@ -57,7 +61,10 @@ export async function execute(oldState, newState, client) {
       client,
       config.channels,
       'voice',
-      infoEmbed('Ses Hareketi', [`**Kullanıcı:** <@${member?.id ?? newState.id}>`, ...events].join('\n'))
+      infoEmbed(
+        'Ses Hareketi',
+        [`**Kullanıcı:** <@${member?.id ?? newState.id}>`, ...events].join('\n'),
+      ),
     );
   } catch (err) {
     error(`Ses logu hatası: ${err.message}`, 'VOICE_LOG');

@@ -14,14 +14,12 @@ export const data = new SlashCommandBuilder()
   .setName('timeout')
   .setDescription('Kullanıcıya süreli timeout uygular (maksimum 28 gün).')
   .addUserOption((option) =>
-    option.setName('user').setDescription('Timeout uygulanacak kullanıcı').setRequired(true)
+    option.setName('user').setDescription('Timeout uygulanacak kullanıcı').setRequired(true),
   )
   .addStringOption((option) =>
-    option.setName('duration').setDescription('Süre (örn: 10m, 1h, 2d)').setRequired(true)
+    option.setName('duration').setDescription('Süre (örn: 10m, 1h, 2d)').setRequired(true),
   )
-  .addStringOption((option) =>
-    option.setName('reason').setDescription('Sebep').setRequired(false)
-  );
+  .addStringOption((option) => option.setName('reason').setDescription('Sebep').setRequired(false));
 
 export const cooldown = 2;
 export const category = 'Moderation';

@@ -74,7 +74,12 @@ export async function execute(interaction) {
  * @returns {{embeds: import('discord.js').EmbedBuilder[], components: ActionRowBuilder[]}}
  */
 export function buildModlogsPayload(userId, page = 1) {
-  const { rows, total, pages, page: safePage } = getCases({
+  const {
+    rows,
+    total,
+    pages,
+    page: safePage,
+  } = getCases({
     guildId: config.guildId,
     userId,
     page,
@@ -89,7 +94,7 @@ export function buildModlogsPayload(userId, page = 1) {
   const embed = infoEmbed(
     `Ceza Geçmişi — <@${userId}>`,
     lines.length > 0 ? lines.join('\n') : 'Kayıt bulunamadı.',
-    { footer: `Sayfa ${safePage}/${pages} • Toplam ${total} kayıt` }
+    { footer: `Sayfa ${safePage}/${pages} • Toplam ${total} kayıt` },
   );
 
   return { embeds: [embed], components: [pagerRow('modlogs', userId, safePage, pages)] };
@@ -104,19 +109,16 @@ export function buildModlogsPayload(userId, page = 1) {
 export function buildBanlistPayload(entries, page = 1) {
   const pages = Math.max(1, Math.ceil(entries.length / BANLIST_PAGE_SIZE));
   const safePage = Math.min(Math.max(1, page), pages);
-  const slice = entries.slice(
-    (safePage - 1) * BANLIST_PAGE_SIZE,
-    safePage * BANLIST_PAGE_SIZE
-  );
+  const slice = entries.slice((safePage - 1) * BANLIST_PAGE_SIZE, safePage * BANLIST_PAGE_SIZE);
 
   const lines = slice.map(
-    (ban) => `**${ban.user.tag}** (${ban.user.id}) — ${ban.reason || 'Sebep belirtilmedi'}`
+    (ban) => `**${ban.user.tag}** (${ban.user.id}) — ${ban.reason || 'Sebep belirtilmedi'}`,
   );
 
   const embed = infoEmbed(
     'Ban Listesi',
     lines.length > 0 ? lines.join('\n') : 'Ban kaydı bulunamadı.',
-    { footer: `Sayfa ${safePage}/${pages} • Toplam ${entries.length} ban` }
+    { footer: `Sayfa ${safePage}/${pages} • Toplam ${entries.length} ban` },
   );
 
   return { embeds: [embed], components: [pagerRow('banlist', config.guildId, safePage, pages)] };
@@ -142,9 +144,6 @@ function pagerRow(kind, arg, page, pages) {
       .setLabel('▶')
       .setStyle(ButtonStyle.Secondary)
       .setDisabled(page >= pages),
-    new ButtonBuilder()
-      .setCustomId('pager:close')
-      .setLabel('✖')
-      .setStyle(ButtonStyle.Danger)
+    new ButtonBuilder().setCustomId('pager:close').setLabel('✖').setStyle(ButtonStyle.Danger),
   );
 }

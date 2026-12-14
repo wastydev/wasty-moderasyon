@@ -89,10 +89,7 @@ export async function execute(interaction, client) {
     error(`Interaction handler error: ${err.message}`, 'INTERACTION');
     console.error(err);
 
-    const errorReply = errorEmbed(
-      'Hata',
-      'Etkileşim işlenirken beklenmeyen bir hata oluştu.'
-    );
+    const errorReply = errorEmbed('Hata', 'Etkileşim işlenirken beklenmeyen bir hata oluştu.');
 
     if (interaction.replied || interaction.deferred) {
       await interaction.followUp({ embeds: [errorReply], ephemeral: true }).catch(() => {});
@@ -126,11 +123,14 @@ async function handleSlashCommand(interaction, client) {
     return;
   }
 
-  if (command.moderatorOnly && !isAllowedStaff(interaction.member, {
-    moderatorRoleId: config.roles.moderator,
-    adminRoleId: config.roles.admin,
-    ownerId: config.ownerId,
-  })) {
+  if (
+    command.moderatorOnly &&
+    !isAllowedStaff(interaction.member, {
+      moderatorRoleId: config.roles.moderator,
+      adminRoleId: config.roles.admin,
+      ownerId: config.ownerId,
+    })
+  ) {
     await interaction.reply({
       embeds: [errorEmbed('Yetkisiz', 'Bu komutu yalnızca yetkililer kullanabilir.')],
       ephemeral: true,
@@ -152,7 +152,7 @@ async function handleSlashCommand(interaction, client) {
           embeds: [
             errorEmbed(
               'Eksik İzin',
-              `Şu izinlere ihtiyacınız var: ${missingPermissions.join(', ')}`
+              `Şu izinlere ihtiyacınız var: ${missingPermissions.join(', ')}`,
             ),
           ],
           ephemeral: true,
@@ -173,7 +173,7 @@ async function handleSlashCommand(interaction, client) {
           embeds: [
             errorEmbed(
               'Bot İzni Eksik',
-              `Botun şu izinlere ihtiyacı var: ${missingPermissions.join(', ')}`
+              `Botun şu izinlere ihtiyacı var: ${missingPermissions.join(', ')}`,
             ),
           ],
           ephemeral: true,
@@ -191,7 +191,7 @@ async function handleSlashCommand(interaction, client) {
       embeds: [
         errorEmbed(
           'Bekleme Süresi',
-          `Bu komutu tekrar kullanmadan önce ${timeLeft.toFixed(1)} saniye bekleyin.`
+          `Bu komutu tekrar kullanmadan önce ${timeLeft.toFixed(1)} saniye bekleyin.`,
         ),
       ],
       ephemeral: true,
@@ -207,10 +207,7 @@ async function handleSlashCommand(interaction, client) {
     error(`Command execution error (${data.name}): ${err.message}`, 'COMMAND');
     console.error(err);
 
-    const errorReply = errorEmbed(
-      'Komut Hatası',
-      'Bu komut çalıştırılırken bir hata oluştu.'
-    );
+    const errorReply = errorEmbed('Komut Hatası', 'Bu komut çalıştırılırken bir hata oluştu.');
 
     if (interaction.replied || interaction.deferred) {
       await interaction.followUp({ embeds: [errorReply], ephemeral: true }).catch(() => {});
@@ -233,11 +230,14 @@ async function handleAutocomplete(interaction, client) {
     return;
   }
 
-  if (command.moderatorOnly && !isAllowedStaff(interaction.member, {
-    moderatorRoleId: config.roles.moderator,
-    adminRoleId: config.roles.admin,
-    ownerId: config.ownerId,
-  })) {
+  if (
+    command.moderatorOnly &&
+    !isAllowedStaff(interaction.member, {
+      moderatorRoleId: config.roles.moderator,
+      adminRoleId: config.roles.admin,
+      ownerId: config.ownerId,
+    })
+  ) {
     await interaction.respond([]).catch(() => {});
     return;
   }

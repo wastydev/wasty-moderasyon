@@ -24,7 +24,7 @@ export async function execute(role, client) {
     'server',
     infoEmbed(
       'Rol Oluşturuldu',
-      `**Ad:** ${role.name}\n**Renk:** ${role.hexColor}\n**ID:** ${role.id}`
-    )
+      `**Ad:** ${role.name}\n**Renk:** ${role.hexColor}\n**ID:** ${role.id}`,
+    ),
   );
 }

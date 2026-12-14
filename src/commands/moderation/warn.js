@@ -11,10 +11,10 @@ export const data = new SlashCommandBuilder()
   .setName('warn')
   .setDescription('Kullanıcıya uyarı verir.')
   .addUserOption((option) =>
-    option.setName('user').setDescription('Uyarılacak kullanıcı').setRequired(true)
+    option.setName('user').setDescription('Uyarılacak kullanıcı').setRequired(true),
   )
   .addStringOption((option) =>
-    option.setName('reason').setDescription('Uyarı sebebi').setRequired(true)
+    option.setName('reason').setDescription('Uyarı sebebi').setRequired(true),
   );
 
 export const cooldown = 2;

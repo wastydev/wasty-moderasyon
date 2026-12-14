@@ -11,13 +11,13 @@ export const data = new SlashCommandBuilder()
   .setName('kick')
   .setDescription('Kullanıcıyı sunucudan atar.')
   .addUserOption((option) =>
-    option.setName('user').setDescription('Atılacak kullanıcı').setRequired(true)
+    option.setName('user').setDescription('Atılacak kullanıcı').setRequired(true),
   )
   .addStringOption((option) =>
-    option.setName('reason').setDescription('Atılma sebebi').setRequired(false)
+    option.setName('reason').setDescription('Atılma sebebi').setRequired(false),
   )
   .addBooleanOption((option) =>
-    option.setName('notify').setDescription('Kullanıcıya DM gönderilsin mi?').setRequired(false)
+    option.setName('notify').setDescription('Kullanıcıya DM gönderilsin mi?').setRequired(false),
   );
 
 export const cooldown = 2;

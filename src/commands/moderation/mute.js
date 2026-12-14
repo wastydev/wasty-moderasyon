@@ -13,14 +13,15 @@ export const data = new SlashCommandBuilder()
   .setName('mute')
   .setDescription('Kullanıcıya susturulmuş rolü verir.')
   .addUserOption((option) =>
-    option.setName('user').setDescription('Susturulacak kullanıcı').setRequired(true)
+    option.setName('user').setDescription('Susturulacak kullanıcı').setRequired(true),
   )
   .addStringOption((option) =>
-    option.setName('duration').setDescription('Süre (boşsa kalıcı, örn: 1h, 1d)').setRequired(false)
+    option
+      .setName('duration')
+      .setDescription('Süre (boşsa kalıcı, örn: 1h, 1d)')
+      .setRequired(false),
   )
-  .addStringOption((option) =>
-    option.setName('reason').setDescription('Sebep').setRequired(false)
-  );
+  .addStringOption((option) => option.setName('reason').setDescription('Sebep').setRequired(false));
 
 export const cooldown = 2;
 export const category = 'Moderation';

@@ -14,11 +14,9 @@ export const data = new SlashCommandBuilder()
   .setName('untimeout')
   .setDescription('Kullanıcının timeout cezasını kaldırır.')
   .addUserOption((option) =>
-    option.setName('user').setDescription('Timeout kaldırılacak kullanıcı').setRequired(true)
+    option.setName('user').setDescription('Timeout kaldırılacak kullanıcı').setRequired(true),
   )
-  .addStringOption((option) =>
-    option.setName('reason').setDescription('Sebep').setRequired(false)
-  );
+  .addStringOption((option) => option.setName('reason').setDescription('Sebep').setRequired(false));
 
 export const cooldown = 2;
 export const category = 'Moderation';
@@ -72,11 +70,13 @@ export async function execute(interaction) {
         `**Kullanıcı:** <@${member.id}>`,
         `**Yetkili:** <@${interaction.user.id}>`,
         `**Sebep:** ${reason || 'Sebep belirtilmedi'}`,
-      ].join('\n')
-    )
+      ].join('\n'),
+    ),
   );
 
   await interaction.editReply({
-    embeds: [success('Timeout Kaldırıldı', `<@${member.id}> kullanıcısının timeout cezası kaldırıldı.`)],
+    embeds: [
+      success('Timeout Kaldırıldı', `<@${member.id}> kullanıcısının timeout cezası kaldırıldı.`),
+    ],
   });
 }

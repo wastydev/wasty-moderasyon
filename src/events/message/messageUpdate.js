@@ -38,8 +38,8 @@ export async function execute(oldMessage, newMessage, client) {
           `**Eski:** ${(before ?? '(önbellekte yok)').slice(0, 500)}`,
           `**Yeni:** ${(after ?? '(boş)').slice(0, 500)}`,
           `**Link:** ${newMessage.url}`,
-        ].join('\n')
-      )
+        ].join('\n'),
+      ),
     );
 
     await client.automod?.inspect(newMessage, { edited: true });

@@ -10,18 +10,16 @@ export const data = new SlashCommandBuilder()
   .setName('softban')
   .setDescription('Kullanıcıyı yasaklayıp anında kaldırır (mesajlarını temizler).')
   .addUserOption((option) =>
-    option.setName('user').setDescription('Softban uygulanacak kullanıcı').setRequired(true)
+    option.setName('user').setDescription('Softban uygulanacak kullanıcı').setRequired(true),
   )
-  .addStringOption((option) =>
-    option.setName('reason').setDescription('Sebep').setRequired(false)
-  )
+  .addStringOption((option) => option.setName('reason').setDescription('Sebep').setRequired(false))
   .addIntegerOption((option) =>
     option
       .setName('delete_days')
       .setDescription('Silinecek mesaj günü (varsayılan 7)')
       .setMinValue(0)
       .setMaxValue(7)
-      .setRequired(false)
+      .setRequired(false),
   );
 
 export const cooldown = 2;

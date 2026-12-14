@@ -15,10 +15,10 @@ import { run, get, all } from './db.js';
  * @returns {*} The parsed stored value, or the default
  */
 export function getGuildSetting(guildId, key, defaultValue = null) {
-  const row = get(
-    'SELECT value FROM guild_settings WHERE guild_id = ? AND key = ?',
-    [guildId, key]
-  );
+  const row = get('SELECT value FROM guild_settings WHERE guild_id = ? AND key = ?', [
+    guildId,
+    key,
+  ]);
 
   if (row === undefined) {
     return defaultValue;
@@ -50,7 +50,7 @@ export function setGuildSetting(guildId, key, value) {
      VALUES (?, ?, ?, unixepoch())
      ON CONFLICT (guild_id, key)
      DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
-    [guildId, key, JSON.stringify(value)]
+    [guildId, key, JSON.stringify(value)],
   );
 }
 
@@ -60,10 +60,7 @@ export function setGuildSetting(guildId, key, value) {
  * @returns {Object<string, *>} Map of key → parsed value
  */
 export function getAllGuildSettings(guildId) {
-  const rows = all(
-    'SELECT key, value FROM guild_settings WHERE guild_id = ?',
-    [guildId]
-  );
+  const rows = all('SELECT key, value FROM guild_settings WHERE guild_id = ?', [guildId]);
 
   const settings = {};
   for (const row of rows) {

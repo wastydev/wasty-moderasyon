@@ -34,11 +34,9 @@ function validateEnv() {
 
   if (missing.length > 0) {
     console.error(
-      `[CONFIG] Missing or invalid required environment variables: ${missing.join(', ')}`
+      `[CONFIG] Missing or invalid required environment variables: ${missing.join(', ')}`,
     );
-    console.error(
-      '[CONFIG] Please copy .env.example to .env and fill in the required values.'
-    );
+    console.error('[CONFIG] Please copy .env.example to .env and fill in the required values.');
     process.exit(1);
   }
 
@@ -92,8 +90,10 @@ export const config = {
     moderator: toId(process.env.MODERATOR_ROLE_ID),
     /** Admin role */
     admin: toId(process.env.ADMIN_ROLE_ID),
-    /** Muted/quarantine role used by role-based mute */
+    /** Muted role used by role-based mute */
     muted: toId(process.env.MUTED_ROLE_ID),
+    /** Dedicated quarantine role; falls back to muted when unset */
+    quarantine: toId(process.env.QUARANTINE_ROLE_ID),
   },
 
   channels: {

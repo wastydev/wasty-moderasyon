@@ -20,7 +20,10 @@ export const once = false;
  */
 async function resolveExecutor(message) {
   try {
-    const logs = await message.guild.fetchAuditLogs({ type: AuditLogEvent.MessageDelete, limit: 5 });
+    const logs = await message.guild.fetchAuditLogs({
+      type: AuditLogEvent.MessageDelete,
+      limit: 5,
+    });
     const entry = logs.entries.find((item) => item.targetId === message.id);
     return entry ? `${entry.executor?.tag ?? entry.executorId}` : 'Bilinmiyor';
   } catch {
@@ -58,8 +61,8 @@ export async function execute(message, client) {
           `**İçerik:** ${content}`,
         ]
           .filter(Boolean)
-          .join('\n')
-      )
+          .join('\n'),
+      ),
     );
   } catch (err) {
     error(`Mesaj silme logu hatası: ${err.message}`, 'MESSAGE_LOG');

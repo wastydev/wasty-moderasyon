@@ -14,19 +14,16 @@ export const data = new SlashCommandBuilder()
   .setName('tempban')
   .setDescription('Kullanıcıyı belirtilen süre boyunca yasaklar.')
   .addUserOption((option) =>
-    option.setName('user').setDescription('Yasaklanacak kullanıcı').setRequired(true)
+    option.setName('user').setDescription('Yasaklanacak kullanıcı').setRequired(true),
   )
   .addStringOption((option) =>
-    option
-      .setName('duration')
-      .setDescription('Süre (örn: 1h, 2d, 1w)')
-      .setRequired(true)
+    option.setName('duration').setDescription('Süre (örn: 1h, 2d, 1w)').setRequired(true),
   )
   .addStringOption((option) =>
-    option.setName('reason').setDescription('Yasaklama sebebi').setRequired(false)
+    option.setName('reason').setDescription('Yasaklama sebebi').setRequired(false),
   )
   .addBooleanOption((option) =>
-    option.setName('notify').setDescription('Kullanıcıya DM gönderilsin mi?').setRequired(false)
+    option.setName('notify').setDescription('Kullanıcıya DM gönderilsin mi?').setRequired(false),
   );
 
 export const cooldown = 2;

@@ -24,7 +24,7 @@ export async function execute(channel, client) {
     'server',
     infoEmbed(
       'Kanal Oluşturuldu',
-      `**Ad:** ${channel.name}\n**Tür:** ${channel.type}\n**ID:** ${channel.id}`
-    )
+      `**Ad:** ${channel.name}\n**Tür:** ${channel.type}\n**ID:** ${channel.id}`,
+    ),
   );
 }

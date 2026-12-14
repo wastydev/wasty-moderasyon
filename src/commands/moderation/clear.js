@@ -19,13 +19,13 @@ export const data = new SlashCommandBuilder()
       .setDescription('Silinecek mesaj sayısı (1-100)')
       .setMinValue(1)
       .setMaxValue(100)
-      .setRequired(true)
+      .setRequired(true),
   )
   .addUserOption((option) =>
-    option.setName('user').setDescription('Yalnızca bu kullanıcının mesajları').setRequired(false)
+    option.setName('user').setDescription('Yalnızca bu kullanıcının mesajları').setRequired(false),
   )
   .addBooleanOption((option) =>
-    option.setName('bots').setDescription('Yalnızca bot mesajları').setRequired(false)
+    option.setName('bots').setDescription('Yalnızca bot mesajları').setRequired(false),
   );
 
 export const cooldown = 2;
@@ -33,7 +33,10 @@ export const category = 'Moderation';
 export const devOnly = false;
 export const moderatorOnly = true;
 export const userPermissions = [PermissionFlagsBits.ManageMessages];
-export const botPermissions = [PermissionFlagsBits.ManageMessages, PermissionFlagsBits.ReadMessageHistory];
+export const botPermissions = [
+  PermissionFlagsBits.ManageMessages,
+  PermissionFlagsBits.ReadMessageHistory,
+];
 
 export async function execute(interaction) {
   await interaction.deferReply({ ephemeral: true });
@@ -110,8 +113,8 @@ export async function execute(interaction) {
         botsOnly ? '**Filtre:** yalnızca botlar' : null,
       ]
         .filter(Boolean)
-        .join('\n')
-    )
+        .join('\n'),
+    ),
   );
 
   await interaction.editReply({

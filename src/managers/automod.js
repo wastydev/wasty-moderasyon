@@ -36,7 +36,9 @@ export function containsBadWord(content, words = []) {
  * @returns {boolean}
  */
 export function containsInvite(content) {
-  return /(discord\.(gg|com\/invite)|discordapp\.com\/invite|dsc\.gg)\//i.test(String(content ?? ''));
+  return /(discord\.(gg|com\/invite)|discordapp\.com\/invite|dsc\.gg)\//i.test(
+    String(content ?? ''),
+  );
 }
 
 /**
@@ -144,8 +146,8 @@ export function createAutomod(client, config) {
       'automod',
       warnEmbed(
         'Otomatik Moderasyon',
-        `**Kullanıcı:** <@${message.author.id}>\n**Kanal:** <#${message.channelId}>\n**Kural:** ${rules.join(', ')}\n**İçerik:** ${String(message.content ?? '').slice(0, 300) || '(boş)'}`
-      )
+        `**Kullanıcı:** <@${message.author.id}>\n**Kanal:** <#${message.channelId}>\n**Kural:** ${rules.join(', ')}\n**İçerik:** ${String(message.content ?? '').slice(0, 300) || '(boş)'}`,
+      ),
     );
 
     try {
@@ -180,7 +182,7 @@ export function createAutomod(client, config) {
       {
         whitelist: automodConfig.whitelistChannelIds,
         enabled: automodConfig.enabled,
-      }
+      },
     );
 
     if (exempt) return { violated: false, rules };
@@ -189,7 +191,8 @@ export function createAutomod(client, config) {
     if (automodConfig.blockInvites && containsInvite(message.content)) rules.push('invite');
     if (automodConfig.blockLinks && containsLink(message.content)) rules.push('link');
 
-    const mentionCount = (message.mentions?.users?.size ?? 0) + (message.mentions?.roles?.size ?? 0);
+    const mentionCount =
+      (message.mentions?.users?.size ?? 0) + (message.mentions?.roles?.size ?? 0);
     if (exceedsMentionLimit(mentionCount, automodConfig.maxMentions)) rules.push('mention');
 
     const spamming = !edited && trackSpam(message.guild.id, message.author.id);
@@ -234,7 +237,7 @@ export function createAutomod(client, config) {
         raidAlarms.set(guildId, now);
         const embed = errorEmbed(
           'Raid Alarmı',
-          `**${timestamps.length}** üye son ${automodConfig.raidJoinWindowSeconds} saniyede katıldı. Sunucuyu kontrol edin.`
+          `**${timestamps.length}** üye son ${automodConfig.raidJoinWindowSeconds} saniyede katıldı. Sunucuyu kontrol edin.`,
         );
         sendLog(client, config.channels, 'joinLeave', embed);
         sendLog(client, config.channels, 'punishment', embed);

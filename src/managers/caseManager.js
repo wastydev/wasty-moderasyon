@@ -17,14 +17,21 @@ import { run, get, all } from '../database/db.js';
  * @param {number|null} [input.durationMs]
  * @returns {object} The created case row
  */
-export function createCase({ guildId, userId, moderatorId, type, reason = null, durationMs = null }) {
+export function createCase({
+  guildId,
+  userId,
+  moderatorId,
+  type,
+  reason = null,
+  durationMs = null,
+}) {
   const now = Math.floor(Date.now() / 1000);
   const expiresAt = durationMs ? now + Math.ceil(durationMs / 1000) : null;
 
   const result = run(
     `INSERT INTO cases (guild_id, user_id, moderator_id, type, reason, duration_ms, expires_at)
      VALUES (?, ?, ?, ?, ?, ?, ?)`,
-    [guildId, userId, moderatorId, type, reason, durationMs, expiresAt]
+    [guildId, userId, moderatorId, type, reason, durationMs, expiresAt],
   );
 
   return getCase(Number(result.lastInsertRowid));
@@ -46,17 +53,17 @@ export function getCase(id) {
  */
 export function getCases({ guildId, userId, page = 1, limit = 5 }) {
   const safeLimit = Math.max(1, limit);
-  const total = get(
-    'SELECT COUNT(*) AS count FROM cases WHERE guild_id = ? AND user_id = ?',
-    [guildId, userId]
-  ).count;
+  const total = get('SELECT COUNT(*) AS count FROM cases WHERE guild_id = ? AND user_id = ?', [
+    guildId,
+    userId,
+  ]).count;
   const pages = Math.max(1, Math.ceil(total / safeLimit));
   const safePage = Math.min(Math.max(1, page), pages);
 
   const rows = all(
     `SELECT * FROM cases WHERE guild_id = ? AND user_id = ?
      ORDER BY id DESC LIMIT ? OFFSET ?`,
-    [guildId, userId, safeLimit, (safePage - 1) * safeLimit]
+    [guildId, userId, safeLimit, (safePage - 1) * safeLimit],
   );
 
   return { rows, total, pages, page: safePage };
@@ -73,7 +80,7 @@ export function getActiveWarns(guildId, userId) {
     `SELECT * FROM cases
      WHERE guild_id = ? AND user_id = ? AND type = 'warn' AND active = 1
      ORDER BY id DESC`,
-    [guildId, userId]
+    [guildId, userId],
   );
 }
 
@@ -87,7 +94,7 @@ export function countActiveWarns(guildId, userId) {
   return get(
     `SELECT COUNT(*) AS count FROM cases
      WHERE guild_id = ? AND user_id = ? AND type = 'warn' AND active = 1`,
-    [guildId, userId]
+    [guildId, userId],
   ).count;
 }
 
@@ -104,7 +111,7 @@ export function escalationCount(guildId, userId) {
      WHERE guild_id = ? AND user_id = ?
        AND type IN ('timeout','kick','ban')
        AND reason LIKE 'Otomatik eskalasyon%'`,
-    [guildId, userId]
+    [guildId, userId],
   ).count;
 }
 
@@ -127,7 +134,7 @@ export function deactivateWarn(id) {
   const result = run(
     `UPDATE cases SET active = 0, updated_at = unixepoch()
      WHERE id = ? AND type = 'warn' AND active = 1`,
-    [id]
+    [id],
   );
   return result.changes > 0;
 }
@@ -142,7 +149,7 @@ export function deactivateAllWarns(guildId, userId) {
   run(
     `UPDATE cases SET active = 0, updated_at = unixepoch()
      WHERE guild_id = ? AND user_id = ? AND type = 'warn' AND active = 1`,
-    [guildId, userId]
+    [guildId, userId],
   );
 }
 
@@ -160,8 +167,29 @@ export function deactivateActiveCases(guildId, userId, types) {
   run(
     `UPDATE cases SET active = 0, updated_at = unixepoch()
      WHERE guild_id = ? AND user_id = ? AND active = 1 AND type IN (${placeholders})`,
-    [guildId, userId, ...types]
+    [guildId, userId, ...types],
   );
+}
+
+/**
+ * Checks whether a user has at least one active case of the given types.
+ * Used by /unmute so it cannot clear an unrelated quarantine role.
+ * @param {string} guildId
+ * @param {string} userId
+ * @param {string[]} types
+ * @returns {boolean}
+ */
+export function hasActiveCases(guildId, userId, types) {
+  if (!Array.isArray(types) || types.length === 0) return false;
+
+  const placeholders = types.map(() => '?').join(',');
+  const row = get(
+    `SELECT 1 AS found FROM cases
+     WHERE guild_id = ? AND user_id = ? AND active = 1 AND type IN (${placeholders})
+     LIMIT 1`,
+    [guildId, userId, ...types],
+  );
+  return Boolean(row);
 }
 
 /**
@@ -184,7 +212,7 @@ export function getDueCases(nowUnix) {
     `SELECT * FROM cases
      WHERE active = 1 AND expires_at IS NOT NULL AND expires_at <= ?
      ORDER BY expires_at ASC`,
-    [nowUnix]
+    [nowUnix],
   );
 }
 

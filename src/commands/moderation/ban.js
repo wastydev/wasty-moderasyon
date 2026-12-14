@@ -10,10 +10,10 @@ export const data = new SlashCommandBuilder()
   .setName('ban')
   .setDescription('Kullanıcıyı sunucudan kalıcı olarak yasaklar.')
   .addUserOption((option) =>
-    option.setName('user').setDescription('Yasaklanacak kullanıcı').setRequired(true)
+    option.setName('user').setDescription('Yasaklanacak kullanıcı').setRequired(true),
   )
   .addStringOption((option) =>
-    option.setName('reason').setDescription('Yasaklama sebebi').setRequired(false)
+    option.setName('reason').setDescription('Yasaklama sebebi').setRequired(false),
   )
   .addIntegerOption((option) =>
     option
@@ -21,10 +21,10 @@ export const data = new SlashCommandBuilder()
       .setDescription('Silinecek son mesaj günü (0-7)')
       .setMinValue(0)
       .setMaxValue(7)
-      .setRequired(false)
+      .setRequired(false),
   )
   .addBooleanOption((option) =>
-    option.setName('notify').setDescription('Kullanıcıya DM gönderilsin mi?').setRequired(false)
+    option.setName('notify').setDescription('Kullanıcıya DM gönderilsin mi?').setRequired(false),
   );
 
 export const cooldown = 2;

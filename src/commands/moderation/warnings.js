@@ -24,24 +24,24 @@ export const data = new SlashCommandBuilder()
       .setName('list')
       .setDescription('Kullanıcının aktif uyarılarını listeler.')
       .addUserOption((option) =>
-        option.setName('user').setDescription('Kullanıcı').setRequired(true)
-      )
+        option.setName('user').setDescription('Kullanıcı').setRequired(true),
+      ),
   )
   .addSubcommand((sub) =>
     sub
       .setName('remove')
       .setDescription('Tek bir uyarıyı kaldırır.')
       .addIntegerOption((option) =>
-        option.setName('case_id').setDescription('Uyarı case numarası').setRequired(true)
-      )
+        option.setName('case_id').setDescription('Uyarı case numarası').setRequired(true),
+      ),
   )
   .addSubcommand((sub) =>
     sub
       .setName('clear')
       .setDescription('Kullanıcının tüm aktif uyarılarını temizler.')
       .addUserOption((option) =>
-        option.setName('user').setDescription('Kullanıcı').setRequired(true)
-      )
+        option.setName('user').setDescription('Kullanıcı').setRequired(true),
+      ),
   );
 
 export const cooldown = 2;
@@ -63,7 +63,7 @@ export async function execute(interaction) {
 
     const lines = shown.map(
       (row) =>
-        `**${formatCaseId(row.id, config.cases.numberPad)}** • ${(row.reason || 'Sebep belirtilmedi').slice(0, 100)} • <@${row.moderatorId}> • ${discordTimestamp(row.created_at, 'R')}`
+        `**${formatCaseId(row.id, config.cases.numberPad)}** • ${(row.reason || 'Sebep belirtilmedi').slice(0, 100)} • <@${row.moderatorId}> • ${discordTimestamp(row.created_at, 'R')}`,
     );
 
     await interaction.editReply({
@@ -71,7 +71,7 @@ export async function execute(interaction) {
         infoEmbed(
           `Aktif Uyarılar — ${user.tag}`,
           lines.length > 0 ? lines.join('\n') : 'Aktif uyarı yok.',
-          { footer: `Gösterilen ${shown.length}/${warns.length} uyarı` }
+          { footer: `Gösterilen ${shown.length}/${warns.length} uyarı` },
         ),
       ],
     });
@@ -87,7 +87,7 @@ export async function execute(interaction) {
         embeds: [
           errorEmbed(
             'Geçersiz Uyarı',
-            'Yalnızca aktif bir uyarı kaydı kaldırılabilir. Diğer cezaları `/unban`, `/untimeout` veya `/unmute` ile kaldırın.'
+            'Yalnızca aktif bir uyarı kaydı kaldırılabilir. Diğer cezaları `/unban`, `/untimeout` veya `/unmute` ile kaldırın.',
           ),
         ],
       });
@@ -96,7 +96,12 @@ export async function execute(interaction) {
 
     deactivateWarn(caseId);
     await interaction.editReply({
-      embeds: [success('Uyarı Kaldırıldı', `Case **${formatCaseId(caseId, config.cases.numberPad)}** pasifleştirildi.`)],
+      embeds: [
+        success(
+          'Uyarı Kaldırıldı',
+          `Case **${formatCaseId(caseId, config.cases.numberPad)}** pasifleştirildi.`,
+        ),
+      ],
     });
     return;
   }
@@ -111,12 +116,17 @@ export async function execute(interaction) {
       'punishment',
       infoEmbed(
         'Uyarılar Temizlendi',
-        `**Kullanıcı:** <@${user.id}>\n**Yetkili:** <@${interaction.user.id}>`
-      )
+        `**Kullanıcı:** <@${user.id}>\n**Yetkili:** <@${interaction.user.id}>`,
+      ),
     );
 
     await interaction.editReply({
-      embeds: [success('Uyarılar Temizlendi', `<@${user.id}> kullanıcısının tüm aktif uyarıları kaldırıldı.`)],
+      embeds: [
+        success(
+          'Uyarılar Temizlendi',
+          `<@${user.id}> kullanıcısının tüm aktif uyarıları kaldırıldı.`,
+        ),
+      ],
     });
     return;
   }

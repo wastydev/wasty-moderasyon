@@ -13,10 +13,10 @@ export const data = new SlashCommandBuilder()
   .setName('reason')
   .setDescription('Bir cezanın sebebini günceller.')
   .addIntegerOption((option) =>
-    option.setName('case_id').setDescription('Case numarası').setRequired(true)
+    option.setName('case_id').setDescription('Case numarası').setRequired(true),
   )
   .addStringOption((option) =>
-    option.setName('reason').setDescription('Yeni sebep').setRequired(true)
+    option.setName('reason').setDescription('Yeni sebep').setRequired(true),
   );
 
 export const cooldown = 2;
@@ -42,7 +42,7 @@ export function buildReasonLog(row, newReason, moderatorId) {
       `**Yetkili:** <@${moderatorId}>`,
       `**Eski sebep:** ${row.reason || 'Sebep belirtilmedi'}`,
       `**Yeni sebep:** ${newReason}`,
-    ].join('\n')
+    ].join('\n'),
   );
 }
 
@@ -55,7 +55,12 @@ export async function execute(interaction) {
   const row = getCase(caseId);
   if (!row) {
     await interaction.editReply({
-      embeds: [errorEmbed('Bulunamadı', `Case ${formatCaseId(caseId, config.cases.numberPad)} bulunamadı.`)],
+      embeds: [
+        errorEmbed(
+          'Bulunamadı',
+          `Case ${formatCaseId(caseId, config.cases.numberPad)} bulunamadı.`,
+        ),
+      ],
     });
     return;
   }
@@ -66,14 +71,14 @@ export async function execute(interaction) {
     interaction.client,
     config.channels,
     'punishment',
-    buildReasonLog(row, reason, interaction.user.id)
+    buildReasonLog(row, reason, interaction.user.id),
   );
 
   await interaction.editReply({
     embeds: [
       success(
         'Sebep Güncellendi',
-        `Case **${formatCaseId(caseId, config.cases.numberPad)}** için yeni sebep: ${reason}`
+        `Case **${formatCaseId(caseId, config.cases.numberPad)}** için yeni sebep: ${reason}`,
       ),
     ],
   });

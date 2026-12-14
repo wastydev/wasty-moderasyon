@@ -9,7 +9,11 @@ import assert from 'node:assert/strict';
 import { buildReasonLog } from '../src/commands/moderation/reason.js';
 
 test('reason log includes old reason, new reason and case number', () => {
-  const embed = buildReasonLog({ id: 7, user_id: '111111111111111111', reason: 'eski sebep' }, 'yeni sebep', '222222222222222222');
+  const embed = buildReasonLog(
+    { id: 7, user_id: '111111111111111111', reason: 'eski sebep' },
+    'yeni sebep',
+    '222222222222222222',
+  );
   const json = JSON.stringify(embed.data);
 
   assert.ok(json.includes('eski sebep'));

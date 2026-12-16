@@ -138,5 +138,7 @@ export const config = {
     escalationKickAt: toInt(process.env.ESCALATION_KICK_AT, 5, { min: 0 }),
     /** Warn count that triggers an automatic ban (0 disables) */
     escalationBanAt: toInt(process.env.ESCALATION_BAN_AT, 7, { min: 0 }),
+    /** Warnings older than this many days stop counting toward escalation (0 disables) */
+    warnDecayDays: toInt(process.env.WARN_DECAY_DAYS, 0, { min: 0 }),
   },
 };

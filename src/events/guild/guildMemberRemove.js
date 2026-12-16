@@ -58,7 +58,7 @@ export async function execute(member, client) {
           `**Kullanıcı:** ${member.user?.tag ?? member.id} (${member.id})`,
           `**Katılım:** ${member.joinedTimestamp ? discordTimestamp(Math.floor(member.joinedTimestamp / 1000), 'R') : 'Bilinmiyor'}`,
           `**Roller:** ${roles}`,
-          `**Aktif uyarı:** ${countActiveWarns(config.guildId, member.id)}`,
+          `**Aktif uyarı:** ${countActiveWarns(config.guildId, member.id, config.cases.warnDecayDays)}`,
           kicker ? `**Atan yetkili:** ${kicker}` : null,
         ]
           .filter(Boolean)

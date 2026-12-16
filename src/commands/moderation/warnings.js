@@ -10,6 +10,7 @@ import {
   getCase,
   deactivateWarn,
   deactivateAllWarns,
+  addCaseEvent,
   formatCaseId,
 } from '../../managers/caseManager.js';
 import { sendLog } from '../../managers/logManager.js';
@@ -95,6 +96,7 @@ export async function execute(interaction) {
     }
 
     deactivateWarn(caseId);
+    addCaseEvent(caseId, 'removed', interaction.user.id, 'Uyarı kaldırıldı');
     await interaction.editReply({
       embeds: [
         success(
@@ -108,7 +110,11 @@ export async function execute(interaction) {
 
   if (sub === 'clear') {
     const user = interaction.options.getUser('user');
+    const active = getActiveWarns(config.guildId, user.id);
     deactivateAllWarns(config.guildId, user.id);
+    for (const row of active) {
+      addCaseEvent(row.id, 'removed', interaction.user.id, 'Toplu temizleme');
+    }
 
     await sendLog(
       interaction.client,

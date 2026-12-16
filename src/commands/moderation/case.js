@@ -5,9 +5,22 @@
 
 import { SlashCommandBuilder } from 'discord.js';
 import { config } from '../../config/config.js';
-import { getCase, formatCaseId } from '../../managers/caseManager.js';
-import { info as infoEmbed, error as errorEmbed } from '../../utils/embedBuilder.js';
+import { getCase, getCaseEvents, formatCaseId } from '../../managers/caseManager.js';
+import {
+  info as infoEmbed,
+  error as errorEmbed,
+  field,
+  truncate,
+} from '../../utils/embedBuilder.js';
 import { discordTimestamp, formatDuration } from '../../utils/durations.js';
+
+/** Human-readable labels for case timeline events. */
+const EVENT_LABELS = {
+  created: 'Oluşturuldu',
+  reason_updated: 'Sebep güncellendi',
+  closed: 'Kapandı',
+  removed: 'Kaldırıldı',
+};
 
 export const data = new SlashCommandBuilder()
   .setName('case')
@@ -61,6 +74,16 @@ export async function execute(interaction) {
   if (row.expires_at) {
     fields.push({ name: 'Bitiş', value: discordTimestamp(row.expires_at, 'R'), inline: true });
   }
+
+  const events = getCaseEvents(row.id, 5);
+  const timeline = events
+    .map((event) => {
+      const label = EVENT_LABELS[event.event_type] ?? event.event_type;
+      const detail = event.detail ? ` • ${truncate(event.detail, 80)}` : '';
+      return `${discordTimestamp(event.created_at, 'R')} • **${label}** • <@${event.actor_id}>${detail}`;
+    })
+    .join('\n');
+  fields.push(field('📜 Zaman Çizelgesi', timeline || '—'));
 
   await interaction.editReply({
     embeds: [

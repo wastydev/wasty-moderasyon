@@ -84,7 +84,35 @@ const MIGRATIONS = [
       db.exec('DROP TABLE IF EXISTS users;');
     },
   },
+  {
+    name: '005-create-case-events',
+    /**
+     * Append-only timeline for each case: created, reason edits, closed and
+     * manual removals. Keeps the case row itself unchanged for old queries.
+     */
+    up: (db) => {
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS case_events (
+          id         INTEGER PRIMARY KEY AUTOINCREMENT,
+          case_id    INTEGER NOT NULL REFERENCES cases(id) ON DELETE CASCADE,
+          event_type TEXT NOT NULL CHECK (event_type IN
+                       ('created','reason_updated','closed','removed')),
+          actor_id   TEXT NOT NULL,
+          detail     TEXT,
+          created_at INTEGER NOT NULL DEFAULT (unixepoch())
+        );
+        CREATE INDEX IF NOT EXISTS idx_case_events_case ON case_events (case_id, created_at);
+      `);
+    },
+  },
 ];
+
+/**
+ * Ordered names of every known migration, used by /health to report
+ * applied vs total schema versions.
+ * @type {string[]}
+ */
+export const MIGRATION_NAMES = MIGRATIONS.map((migration) => migration.name);
 
 /**
  * Creates the migrations bookkeeping table and applies every migration that

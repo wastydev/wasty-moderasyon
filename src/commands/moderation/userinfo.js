@@ -28,7 +28,7 @@ export async function execute(interaction) {
 
   const user = interaction.options.getUser('user') ?? interaction.user;
   const member = interaction.guild.members.cache.get(user.id);
-  const warns = countActiveWarns(config.guildId, user.id);
+  const warns = countActiveWarns(config.guildId, user.id, config.cases.warnDecayDays);
   const history = getCases({ guildId: config.guildId, userId: user.id, page: 1, limit: 5 });
 
   const roles = member

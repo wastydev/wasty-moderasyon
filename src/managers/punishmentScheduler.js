@@ -146,6 +146,14 @@ export function startScheduler(client) {
 }
 
 /**
+ * Whether the expiry scheduler interval is currently running.
+ * @returns {boolean}
+ */
+export function isSchedulerRunning() {
+  return Boolean(interval);
+}
+
+/**
  * Stops the expiry scheduler.
  * @returns {void}
  */

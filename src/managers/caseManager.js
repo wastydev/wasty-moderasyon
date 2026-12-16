@@ -34,7 +34,41 @@ export function createCase({
     [guildId, userId, moderatorId, type, reason, durationMs, expiresAt],
   );
 
-  return getCase(Number(result.lastInsertRowid));
+  const id = Number(result.lastInsertRowid);
+  addCaseEvent(id, 'created', moderatorId, reason ? `${type}: ${reason}` : type);
+  return getCase(id);
+}
+
+/**
+ * Appends a lifecycle event to a case timeline.
+ * @param {number} caseId
+ * @param {'created'|'reason_updated'|'closed'|'removed'} eventType
+ * @param {string} actorId
+ * @param {string|null} [detail=null]
+ * @returns {void}
+ */
+export function addCaseEvent(caseId, eventType, actorId, detail = null) {
+  run(
+    `INSERT INTO case_events (case_id, event_type, actor_id, detail)
+     VALUES (?, ?, ?, ?)`,
+    [caseId, eventType, actorId ?? 'system', detail ?? null],
+  );
+}
+
+/**
+ * Returns the newest events of a case first.
+ * @param {number} caseId
+ * @param {number} [limit=10]
+ * @returns {object[]}
+ */
+export function getCaseEvents(caseId, limit = 10) {
+  return all(
+    `SELECT * FROM case_events
+     WHERE case_id = ?
+     ORDER BY created_at DESC, id DESC
+     LIMIT ?`,
+    [caseId, Math.max(1, limit)],
+  );
 }
 
 /**
@@ -47,23 +81,36 @@ export function getCase(id) {
 }
 
 /**
- * Paginated case history for a user.
- * @param {{guildId:string,userId:string,page?:number,limit?:number}} input
- * @returns {{rows:object[],total:number,pages:number}}
+ * Paginated case history for a user, optionally filtered by type, moderator
+ * and active/closed status.
+ * @param {{guildId:string,userId:string,page?:number,limit?:number,type?:string,moderatorId?:string,status?:'active'|'closed'}} input
+ * @returns {{rows:object[],total:number,pages:number,page:number}}
  */
-export function getCases({ guildId, userId, page = 1, limit = 5 }) {
+export function getCases({ guildId, userId, page = 1, limit = 5, type, moderatorId, status }) {
   const safeLimit = Math.max(1, limit);
-  const total = get('SELECT COUNT(*) AS count FROM cases WHERE guild_id = ? AND user_id = ?', [
-    guildId,
-    userId,
-  ]).count;
+  const where = ['guild_id = ?', 'user_id = ?'];
+  const params = [guildId, userId];
+
+  if (type) {
+    where.push('type = ?');
+    params.push(type);
+  }
+  if (moderatorId) {
+    where.push('moderator_id = ?');
+    params.push(moderatorId);
+  }
+  if (status === 'active') where.push('active = 1');
+  else if (status === 'closed') where.push('active = 0');
+
+  const whereSql = where.join(' AND ');
+  const total = get(`SELECT COUNT(*) AS count FROM cases WHERE ${whereSql}`, params).count;
   const pages = Math.max(1, Math.ceil(total / safeLimit));
   const safePage = Math.min(Math.max(1, page), pages);
 
   const rows = all(
-    `SELECT * FROM cases WHERE guild_id = ? AND user_id = ?
+    `SELECT * FROM cases WHERE ${whereSql}
      ORDER BY id DESC LIMIT ? OFFSET ?`,
-    [guildId, userId, safeLimit, (safePage - 1) * safeLimit],
+    [...params, safeLimit, (safePage - 1) * safeLimit],
   );
 
   return { rows, total, pages, page: safePage };
@@ -85,12 +132,25 @@ export function getActiveWarns(guildId, userId) {
 }
 
 /**
- * Counts active warnings (escalation input).
+ * Counts active warnings (escalation input). When decayDays is greater than
+ * zero, warnings older than that window no longer count.
  * @param {string} guildId
  * @param {string} userId
+ * @param {number} [decayDays=0] - 0 disables warn decay
  * @returns {number}
  */
-export function countActiveWarns(guildId, userId) {
+export function countActiveWarns(guildId, userId, decayDays = 0) {
+  const days = Number(decayDays) > 0 ? Math.floor(Number(decayDays)) : 0;
+  if (days > 0) {
+    const cutoff = Math.floor(Date.now() / 1000) - days * 86400;
+    return get(
+      `SELECT COUNT(*) AS count FROM cases
+       WHERE guild_id = ? AND user_id = ? AND type = 'warn' AND active = 1
+         AND created_at > ?`,
+      [guildId, userId, cutoff],
+    ).count;
+  }
+
   return get(
     `SELECT COUNT(*) AS count FROM cases
      WHERE guild_id = ? AND user_id = ? AND type = 'warn' AND active = 1`,
@@ -116,12 +176,14 @@ export function escalationCount(guildId, userId) {
 }
 
 /**
- * Deactivates a single case.
+ * Deactivates a single case and records a closed event.
  * @param {number} id
+ * @param {{actorId?: string, detail?: string|null}} [options]
  * @returns {void}
  */
-export function deactivateCase(id) {
+export function deactivateCase(id, { actorId = 'system', detail = null } = {}) {
   run('UPDATE cases SET active = 0, updated_at = unixepoch() WHERE id = ?', [id]);
+  addCaseEvent(id, 'closed', actorId, detail);
 }
 
 /**
@@ -193,13 +255,17 @@ export function hasActiveCases(guildId, userId, types) {
 }
 
 /**
- * Updates the reason of a case.
+ * Updates the reason of a case and records the old/new values in its timeline.
  * @param {number} id
  * @param {string} reason
+ * @param {string} [actorId='system']
  * @returns {void}
  */
-export function updateCaseReason(id, reason) {
+export function updateCaseReason(id, reason, actorId = 'system') {
+  const existing = getCase(id);
   run('UPDATE cases SET reason = ?, updated_at = unixepoch() WHERE id = ?', [reason, id]);
+  const oldReason = existing?.reason || 'Sebep belirtilmedi';
+  addCaseEvent(id, 'reason_updated', actorId, `Eski: ${oldReason} → Yeni: ${reason}`);
 }
 
 /**

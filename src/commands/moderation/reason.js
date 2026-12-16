@@ -65,7 +65,7 @@ export async function execute(interaction) {
     return;
   }
 
-  updateCaseReason(caseId, reason);
+  updateCaseReason(caseId, reason, interaction.user.id);
 
   await sendLog(
     interaction.client,

@@ -40,7 +40,7 @@ export async function execute(interaction) {
     return;
   }
 
-  const [, kind, arg, rawPage] = interaction.customId.split(':');
+  const [, kind, arg, rawPage, rawType, rawModerator, rawStatus] = interaction.customId.split(':');
 
   if (kind === 'close') {
     await interaction.update({
@@ -51,9 +51,16 @@ export async function execute(interaction) {
   }
 
   const page = Math.max(1, Number.parseInt(rawPage, 10) || 1);
+  const token = (value) => (value && value !== '-' ? value : undefined);
 
   if (kind === 'modlogs') {
-    await interaction.update(buildModlogsPayload(arg, page));
+    await interaction.update(
+      buildModlogsPayload(arg, page, {
+        type: token(rawType),
+        moderatorId: token(rawModerator),
+        status: token(rawStatus),
+      }),
+    );
   } else if (kind === 'banlist') {
     const bans = await interaction.guild.bans.fetch().catch(() => null);
     if (!bans) {
@@ -78,12 +85,27 @@ export async function execute(interaction) {
 }
 
 /**
+ * Normalizes optional modlog filters; empty values become null.
+ * @param {{type?: string, moderatorId?: string, status?: string}} [filters]
+ * @returns {{type: string|null, moderatorId: string|null, status: string|null}}
+ */
+function normalizeFilters(filters = {}) {
+  return {
+    type: filters.type || null,
+    moderatorId: filters.moderatorId || null,
+    status: filters.status || null,
+  };
+}
+
+/**
  * Builds the case history payload for a user.
  * @param {string} userId
- * @param {number} page
+ * @param {number} [page=1]
+ * @param {{type?: string, moderatorId?: string, status?: 'active'|'closed'}} [filters]
  * @returns {{embeds: import('discord.js').EmbedBuilder[], components: ActionRowBuilder[]}}
  */
-export function buildModlogsPayload(userId, page = 1) {
+export function buildModlogsPayload(userId, page = 1, filters = {}) {
+  const active = normalizeFilters(filters);
   const {
     rows,
     total,
@@ -94,6 +116,7 @@ export function buildModlogsPayload(userId, page = 1) {
     userId,
     page,
     limit: MODLOGS_PAGE_SIZE,
+    ...active,
   });
 
   const lines = rows.map((row) => {
@@ -101,13 +124,24 @@ export function buildModlogsPayload(userId, page = 1) {
     return `**${formatCaseId(row.id, config.cases.numberPad)}** • ${row.type} • <@${row.moderatorId}> • ${reason} • ${discordTimestamp(row.created_at, 'R')}`;
   });
 
+  const filterParts = [];
+  if (active.type) filterParts.push(`tür=${active.type}`);
+  if (active.moderatorId) filterParts.push(`yetkili=<@${active.moderatorId}>`);
+  if (active.status)
+    filterParts.push(active.status === 'active' ? 'durum=aktif' : 'durum=kapanmış');
+  const filterNote = filterParts.length > 0 ? ` • Filtre: ${filterParts.join(', ')}` : '';
+
   const embed = infoEmbed(
     `Ceza Geçmişi — <@${userId}>`,
     lines.length > 0 ? lines.join('\n') : 'Kayıt bulunamadı.',
-    { footer: `Sayfa ${safePage}/${pages} • Toplam ${total} kayıt` },
+    { footer: `Sayfa ${safePage}/${pages} • Toplam ${total} kayıt${filterNote}` },
   );
 
-  return { embeds: [embed], components: [pagerRow('modlogs', userId, safePage, pages)] };
+  const suffix = `:${active.type ?? '-'}:${active.moderatorId ?? '-'}:${active.status ?? '-'}`;
+  return {
+    embeds: [embed],
+    components: [pagerRow('modlogs', userId, safePage, pages, suffix)],
+  };
 }
 
 /**
@@ -140,17 +174,18 @@ export function buildBanlistPayload(entries, page = 1) {
  * @param {string} arg - Target id
  * @param {number} page - Current page
  * @param {number} pages - Total pages
+ * @param {string} [suffix=''] - Extra customId segments (e.g. modlog filters)
  * @returns {ActionRowBuilder<ButtonBuilder>}
  */
-function pagerRow(kind, arg, page, pages) {
+function pagerRow(kind, arg, page, pages, suffix = '') {
   return new ActionRowBuilder().addComponents(
     new ButtonBuilder()
-      .setCustomId(`pager:${kind}:${arg}:${page - 1}`)
+      .setCustomId(`pager:${kind}:${arg}:${page - 1}${suffix}`)
       .setLabel('◀')
       .setStyle(ButtonStyle.Secondary)
       .setDisabled(page <= 1),
     new ButtonBuilder()
-      .setCustomId(`pager:${kind}:${arg}:${page + 1}`)
+      .setCustomId(`pager:${kind}:${arg}:${page + 1}${suffix}`)
       .setLabel('▶')
       .setStyle(ButtonStyle.Secondary)
       .setDisabled(page >= pages),

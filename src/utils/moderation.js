@@ -257,7 +257,7 @@ export async function maybeEscalate(member, client) {
   if (!member?.guild) return;
 
   const guild = member.guild;
-  const warnCount = countActiveWarns(guild.id, member.id);
+  const warnCount = countActiveWarns(guild.id, member.id, config.cases.warnDecayDays);
   const tier = escalationCount(guild.id, member.id);
 
   const action = pickEscalationAction(warnCount, tier, {

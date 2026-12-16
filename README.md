@@ -2,18 +2,19 @@
 
 Discord.js v14 ve Node.js (ESM) ile yazılmış, tek sunucuya odaklı bir moderasyon botu. Ceza komutları, kalıcı case kaydı, kesintisiz audit logları, otomatik moderasyon ve uyarı eskalasyonu içerir. Tüm sunucu/rol/kanal ID'leri `.env` üzerinden yönetilir.
 
-> **Sürüm 2.2.0** — tüm embed'lerde `Moderasyon` marka kimliği ve etkileşim/router stabilizasyonu.
+> **Sürüm 2.3.0** — ceza zaman çizelgesi (`case_events`), `/unwarn` + `WARN_DECAY_DAYS`, filtreli `/modlogs` ve `/health` tanı komutu.
 
 ## Öne Çıkanlar
 
-- 22 moderasyon komutu ve her komut için yetki/hiyerarşi kontrolü
-- Cezaların SQLite üzerinde kalıcı kaydı (`cases`), sayfalı geçmiş ve tek case sorgusu
+- 23 moderasyon komutu + `/ping`, `/help`, `/health`; her komut için yetki/hiyerarşi kontrolü
+- Cezaların SQLite üzerinde kalıcı kaydı (`cases`), olay zaman çizelgesi (`case_events`), sayfalı ve filtreli geçmiş, tek case sorgusu
 - Süreli cezaların restart sonrası da doğru şekilde sonlandırılması
 - Ayrı kanallara ceza, mesaj, giriş-çıkış, ses ve sunucu logları
 - Küfür, davet linki, link, mass-mention ve spam filtreleri; şüpheli hesap karantinası; raid alarmı
-- Uyarı eşiklerine bağlı otomatik timeout → kick → ban
+- Uyarı eşiklerine bağlı otomatik timeout → kick → ban; `/unwarn` ile gerekçeli kaldırma ve `WARN_DECAY_DAYS` ile eski uyarıların eskalasyondan düşmesi
 - Tek sunucu koruması: ana sunucu dışındaki etkileşimler yok sayılır, bot başka sunucuya eklenirse ayrılır
 - Tüm embed'lerde marka footer'ı ve güvenli alan/kısaltma; bilinmeyen komut/bileşen ve deferred hata yanıtlarında güvenli embed akışı
+- `/health` ile DB, migration, scheduler, log kanalı ve automod özeti
 - Eksik yapılandırmanın açılışta raporlanması
 - ESLint, Prettier, `node:test` ve GitHub Actions CI
 
@@ -111,9 +112,10 @@ npm start       # production
 | `/unmute` | Aktif mute case'ini kapatıp susturmayı kaldırma; karantinayı açmaz |
 | `/warn` | Uyarı kaydı, DM ve eskalasyon kontrolü |
 | `/warnings` | Aktif uyarıları listeleme, tek tek kaldırma veya temizleme |
-| `/reason` | Bir cezanın sebebini güncelleme (loglanır) |
-| `/case` | Tek ceza kaydının detayı |
-| `/modlogs` | Kullanıcının ceza geçmişi (sayfalı) |
+| `/unwarn` | Kullanıcının en yeni aktif uyarısını gerekçeli kaldırma (hiyerarşi kontrollü) |
+| `/reason` | Bir cezanın sebebini güncelleme (loglanır, zaman çizelgesine yazılır) |
+| `/case` | Tek ceza kaydının detayı ve olay zaman çizelgesi |
+| `/modlogs` | Kullanıcının ceza geçmişi (sayfalı; tür, yetkili ve durum filtreli) |
 | `/clear` | Toplu mesaj silme (kullanıcı/bot filtresi; zorunlu `confirm` onayı) |
 | `/slowmode` | Kanal yavaş modu |
 | `/lock` / `/unlock` | Kanalı gönderilere kapatma/açma |
@@ -121,6 +123,7 @@ npm start       # production
 | `/userinfo` | Hesap, üyelik, roller ve ceza özeti |
 | `/banlist` | Sayfalı ban listesi |
 | `/modconfig` | Yapılandırma durumu raporu (yalnız bot sahibi) |
+| `/health` | DB, migration, scheduler, log kanalı ve automod sağlık raporu (yalnız bot sahibi) |
 | `/ping` | Gecikme ve çalışma süresi |
 | `/help` | Komut listesi ve detay görünümü |
 
@@ -166,15 +169,19 @@ Yetkililer, botlar, sunucu sahibi ve whitelist kanallar filtrelere takılmaz. Si
 | `ESCALATION_TIMEOUT_AT` | `3` | Otomatik 1 saatlik timeout |
 | `ESCALATION_KICK_AT` | `5` | Otomatik kick |
 | `ESCALATION_BAN_AT` | `7` | Otomatik ban |
+| `WARN_DECAY_DAYS` | `0` | Bu günden eski uyarılar eskalasyon sayımına girmez (`0` = kapalı) |
 
 Eşikler, veritabanından türetilen kademe ile yalnızca bir kez uygulanır; ceza süresi dolsa bile aynı eşik tekrar tetiklenmez. `0` değeri ilgili aşamayı kapatır.
+
+`/unwarn` en yeni aktif uyarıyı zorunlu gerekçeyle kaldırır, `case_events` zaman çizelgesine `removed` olayı yazar ve ceza loguna işler. `/warnings remove` ve `/warnings clear` da kaldırılan uyarılar için olay kaydı oluşturur.
 
 ## Veritabanı
 
 SQLite (`better-sqlite3`, WAL modu). Dosya `data/bot.db` yolunda ilk çalıştırmada otomatik oluşur ve git tarafından izlenmez.
 
-- `migrations` — uygulanan migration'lar
+- `migrations` — uygulanan migration'lar (güncel: 5 migration)
 - `cases` — tüm ceza kayıtları: `id`, `guild_id`, `user_id`, `moderator_id`, `type`, `reason`, `duration_ms`, `expires_at`, `active`, `created_at`
+- `case_events` — ceza zaman çizelgesi: `case_id`, `event_type` (`created`, `reason_updated`, `closed`, `removed`), `actor_id`, `detail`, `created_at`
 
 Süreli cezalar 60 saniyelik veritabanı taramasıyla sonlandırılır. Manuel
 `/unban`, `/untimeout` ve `/unmute` ilgili case'i kapattığı için zamanlayıcı
@@ -225,10 +232,13 @@ scripts/             # backup-db.js
 npm test
 ```
 
-Node'un yerleşik test runner'ı (`node:test`) kullanılır (20 test dosyası /
-60 test). Testler geçici bir SQLite dosyası oluşturur ve çalışma sonunda
-temizler; embed fabrikası, router/pager uç durumları ve moderasyon akışı
-kapsanır.
+Node'un yerleşik test runner'ı (`node:test`) kullanılır (24 test dosyası /
+79 test). Testler geçici bir SQLite dosyası oluşturur ve çalışma sonunda
+temizler; embed fabrikası, router/pager uç durumları, moderasyon akışı,
+case olay zaman çizelgesi (`case-events`), `/unwarn` + uyarı eskimesi
+(`unwarn`), filtreli `/modlogs` (`modlogs`) ve `/health` (`health`)
+kapsanır. Komut testleri `tests/helpers/fakeInteraction.js` yardımcısını
+kullanır.
 
 ```bash
 npm run lint

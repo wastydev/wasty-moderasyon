@@ -9,7 +9,7 @@ import { config } from '../config/config.js';
 import { getCases, formatCaseId } from '../managers/caseManager.js';
 import { isAllowedStaff } from '../utils/permissions.js';
 import { discordTimestamp } from '../utils/durations.js';
-import { info as infoEmbed, error as errorEmbed } from '../utils/embedBuilder.js';
+import { info as infoEmbed, error as errorEmbed, truncate } from '../utils/embedBuilder.js';
 
 /** @type {string} */
 export const customId = 'pager';
@@ -64,6 +64,16 @@ export async function execute(interaction) {
       return;
     }
     await interaction.update(buildBanlistPayload([...bans.values()], page));
+  } else {
+    await interaction.reply({
+      embeds: [
+        errorEmbed(
+          'Bilinmeyen Pager İşlemi',
+          'Bu liste bağlantısı geçersiz veya artık kullanılamıyor.',
+        ),
+      ],
+      ephemeral: true,
+    });
   }
 }
 
@@ -87,7 +97,7 @@ export function buildModlogsPayload(userId, page = 1) {
   });
 
   const lines = rows.map((row) => {
-    const reason = row.reason ? row.reason.slice(0, 60) : 'Sebep belirtilmedi';
+    const reason = row.reason ? truncate(row.reason, 60) : 'Sebep belirtilmedi';
     return `**${formatCaseId(row.id, config.cases.numberPad)}** • ${row.type} • <@${row.moderatorId}> • ${reason} • ${discordTimestamp(row.created_at, 'R')}`;
   });
 

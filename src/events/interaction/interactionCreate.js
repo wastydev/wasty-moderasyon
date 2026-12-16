@@ -7,7 +7,8 @@
 
 import { Collection } from 'discord.js';
 import { info, warn, error } from '../../utils/logger.js';
-import { error as errorEmbed } from '../../utils/embedBuilder.js';
+import { error as errorEmbed, warn as warnEmbed } from '../../utils/embedBuilder.js';
+import { respond } from '../../utils/respond.js';
 import { config } from '../../config/config.js';
 import { commands } from '../../handlers/commandHandler.js';
 import { buttons, selectMenus, modals, resolveHandler } from '../../handlers/componentHandler.js';
@@ -58,6 +59,25 @@ if (typeof cleanupInterval.unref === 'function') cleanupInterval.unref();
 export const name = 'interactionCreate';
 export const once = false;
 
+async function sendComponentError(interaction, err, logLabel, customId) {
+  error(`${logLabel} handler error (${customId}): ${err.message}`, 'INTERACTION');
+  console.error(err);
+  await respond(interaction, {
+    embeds: [errorEmbed('Bileşen Hatası', 'Bu bileşen işlenirken bir hata oluştu.')],
+  }).catch(() => {});
+}
+
+async function respondUnknownComponent(interaction, label) {
+  await respond(interaction, {
+    embeds: [
+      warnEmbed(
+        'Bilinmeyen Bileşen',
+        `${label} artık kullanılamıyor. Lütfen komutu yeniden çalıştırın.`,
+      ),
+    ],
+  }).catch(() => {});
+}
+
 /**
  * Executes when an interaction is created.
  * Routes the interaction to the appropriate handler based on type.
@@ -90,12 +110,7 @@ export async function execute(interaction, client) {
     console.error(err);
 
     const errorReply = errorEmbed('Hata', 'Etkileşim işlenirken beklenmeyen bir hata oluştu.');
-
-    if (interaction.replied || interaction.deferred) {
-      await interaction.followUp({ embeds: [errorReply], ephemeral: true }).catch(() => {});
-    } else {
-      await interaction.reply({ embeds: [errorReply], ephemeral: true }).catch(() => {});
-    }
+    await respond(interaction, { embeds: [errorReply] }).catch(() => {});
   }
 }
 
@@ -110,6 +125,14 @@ async function handleSlashCommand(interaction, client) {
 
   if (!command) {
     warn(`Unknown command: ${interaction.commandName}`, 'COMMAND');
+    await respond(interaction, {
+      embeds: [
+        warnEmbed(
+          'Bilinmeyen Komut',
+          'Bu komut artık kullanılamıyor. Lütfen komutları yeniden dağıtın.',
+        ),
+      ],
+    }).catch(() => {});
     return;
   }
 
@@ -208,12 +231,7 @@ async function handleSlashCommand(interaction, client) {
     console.error(err);
 
     const errorReply = errorEmbed('Komut Hatası', 'Bu komut çalıştırılırken bir hata oluştu.');
-
-    if (interaction.replied || interaction.deferred) {
-      await interaction.followUp({ embeds: [errorReply], ephemeral: true }).catch(() => {});
-    } else {
-      await interaction.reply({ embeds: [errorReply], ephemeral: true }).catch(() => {});
-    }
+    await respond(interaction, { embeds: [errorReply] }).catch(() => {});
   }
 }
 
@@ -246,6 +264,7 @@ async function handleAutocomplete(interaction, client) {
     await command.autocomplete(interaction, client);
   } catch (err) {
     error(`Autocomplete error: ${err.message}`, 'AUTOCOMPLETE');
+    await interaction.respond([]).catch(() => {});
   }
 }
 
@@ -261,6 +280,7 @@ async function handleButton(interaction, client) {
 
   if (!handler) {
     warn(`No handler for button: ${customId}`, 'BUTTON');
+    await respondUnknownComponent(interaction, 'Bu buton');
     return;
   }
 
@@ -268,8 +288,7 @@ async function handleButton(interaction, client) {
     info(`Button clicked: ${customId} by ${interaction.user.tag}`, 'BUTTON');
     await handler.execute(interaction, client);
   } catch (err) {
-    error(`Button handler error (${customId}): ${err.message}`, 'BUTTON');
-    console.error(err);
+    await sendComponentError(interaction, err, 'BUTTON', customId);
   }
 }
 
@@ -285,6 +304,7 @@ async function handleSelectMenu(interaction, client) {
 
   if (!handler) {
     warn(`No handler for select menu: ${customId}`, 'SELECT_MENU');
+    await respondUnknownComponent(interaction, 'Bu menü');
     return;
   }
 
@@ -292,8 +312,7 @@ async function handleSelectMenu(interaction, client) {
     info(`Select menu used: ${customId} by ${interaction.user.tag}`, 'SELECT_MENU');
     await handler.execute(interaction, client);
   } catch (err) {
-    error(`Select menu handler error (${customId}): ${err.message}`, 'SELECT_MENU');
-    console.error(err);
+    await sendComponentError(interaction, err, 'SELECT_MENU', customId);
   }
 }
 
@@ -309,6 +328,7 @@ async function handleModal(interaction, client) {
 
   if (!handler) {
     warn(`No handler for modal: ${customId}`, 'MODAL');
+    await respondUnknownComponent(interaction, 'Bu form');
     return;
   }
 
@@ -316,7 +336,6 @@ async function handleModal(interaction, client) {
     info(`Modal submitted: ${customId} by ${interaction.user.tag}`, 'MODAL');
     await handler.execute(interaction, client);
   } catch (err) {
-    error(`Modal handler error (${customId}): ${err.message}`, 'MODAL');
-    console.error(err);
+    await sendComponentError(interaction, err, 'MODAL', customId);
   }
 }

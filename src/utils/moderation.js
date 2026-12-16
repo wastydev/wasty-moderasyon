@@ -22,6 +22,7 @@ import {
   error as errorEmbed,
   warn as warnEmbed,
   info as infoEmbed,
+  field,
 } from './embedBuilder.js';
 
 /** Escalation timeout duration (1 hour). */
@@ -83,16 +84,16 @@ export async function notifyTarget(user, embed) {
  * @param {object} input
  * @returns {import('discord.js').EmbedBuilder}
  */
-function punishmentEmbed({ type, userId, moderatorId, reason, durationMs, caseId, botTag }) {
+export function punishmentEmbed({ type, userId, moderatorId, reason, durationMs, caseId, botTag }) {
   const fields = [
-    { name: 'Kullanıcı', value: `<@${userId}>`, inline: true },
-    { name: 'Yetkili', value: `<@${moderatorId}>`, inline: true },
-    { name: 'Tür', value: TYPE_LABELS[type] ?? type, inline: true },
-    { name: 'Sebep', value: reason || 'Sebep belirtilmedi', inline: false },
+    field('Kullanıcı', `<@${userId}>`, true),
+    field('Yetkili', `<@${moderatorId}>`, true),
+    field('Tür', TYPE_LABELS[type] ?? type, true),
+    field('Sebep', reason || 'Sebep belirtilmedi'),
   ];
 
   if (durationMs) {
-    fields.push({ name: 'Süre', value: formatDuration(durationMs), inline: true });
+    fields.push(field('Süre', formatDuration(durationMs), true));
   }
 
   const yellow = ['warn', 'timeout', 'mute', 'automod'].includes(type);

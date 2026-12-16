@@ -2,6 +2,8 @@
 
 Discord.js v14 ve Node.js (ESM) ile yazılmış, tek sunucuya odaklı bir moderasyon botu. Ceza komutları, kalıcı case kaydı, kesintisiz audit logları, otomatik moderasyon ve uyarı eskalasyonu içerir. Tüm sunucu/rol/kanal ID'leri `.env` üzerinden yönetilir.
 
+> **Sürüm 2.2.0** — tüm embed'lerde `Moderasyon` marka kimliği ve etkileşim/router stabilizasyonu.
+
 ## Öne Çıkanlar
 
 - 22 moderasyon komutu ve her komut için yetki/hiyerarşi kontrolü
@@ -11,6 +13,7 @@ Discord.js v14 ve Node.js (ESM) ile yazılmış, tek sunucuya odaklı bir modera
 - Küfür, davet linki, link, mass-mention ve spam filtreleri; şüpheli hesap karantinası; raid alarmı
 - Uyarı eşiklerine bağlı otomatik timeout → kick → ban
 - Tek sunucu koruması: ana sunucu dışındaki etkileşimler yok sayılır, bot başka sunucuya eklenirse ayrılır
+- Tüm embed'lerde marka footer'ı ve güvenli alan/kısaltma; bilinmeyen komut/bileşen ve deferred hata yanıtlarında güvenli embed akışı
 - Eksik yapılandırmanın açılışta raporlanması
 - ESLint, Prettier, `node:test` ve GitHub Actions CI
 
@@ -208,14 +211,24 @@ src/
 scripts/             # backup-db.js
 ```
 
+## Görsel Kimlik ve Etkileşim Standardı
+
+- **Marka footer'ı:** Tüm embed'ler `src/utils/embedBuilder.js` üzerinden üretilir; footer `Moderasyon` markasıyla biter (`Case #0007 • Bot#0001 • Moderasyon` gibi). Renk paleti `EmbedColor` (`SUCCESS`, `ERROR`, `WARN`, `INFO`, `PRIMARY`, `ACCENT`, `NEUTRAL`) altında toplanır.
+- **Güvenli alanlar:** Başlık ≤ 256, açıklama ≤ 4096, alan adı ≤ 256, alan değeri ≤ 1024, en fazla 25 alan; uzun sebepler ve açıklamalar `…` ile kısaltılır, boş alan değerleri `—` olur.
+- **Yanıt akışı:** `src/utils/respond.js` yeni etkileşimde `reply`, deferred etkileşimde `editReply`, yanıtlanmış etkileşimde `followUp` kullanır.
+- **Router davranışı:** Bilinmeyen slash komutu ve tanınmayan buton/menü/modal `customId`'si ephemeral uyarı embed'iyle yanıtlanır; komut veya bileşen handler hatası kullanıcıya genel hata embed'i döner, teknik detay yalnız loglara yazılır.
+- **Pager ve moderasyon görünümleri:** Bilinmeyen pager işlemi uyarı embed'i döner; `/modlogs`, `/banlist` ve ceza embed'leri marka footer'ı ve kısaltılmış alanlar kullanır; `/help` ve `/ping` marka footer'lıdır.
+
 ## Testler
 
 ```bash
 npm test
 ```
 
-Node'un yerleşik test runner'ı (`node:test`) kullanılır. Testler geçici bir
-SQLite dosyası oluşturur ve çalışma sonunda temizler.
+Node'un yerleşik test runner'ı (`node:test`) kullanılır (20 test dosyası /
+60 test). Testler geçici bir SQLite dosyası oluşturur ve çalışma sonunda
+temizler; embed fabrikası, router/pager uç durumları ve moderasyon akışı
+kapsanır.
 
 ```bash
 npm run lint

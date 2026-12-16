@@ -9,6 +9,7 @@ import { readdirSync } from 'fs';
 import { join, dirname } from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
 import { info, warn, error } from '../utils/logger.js';
+import { resolveDefaultMemberPermissions } from '../utils/permissions.js';
 
 // Resolve src/ relative to this file so paths work regardless of process CWD
 const srcDir = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -61,6 +62,19 @@ export async function loadCommands(dir = join(srcDir, 'commands')) {
                 `Duplicate command name '${command.name}' from ${fullPath} overrides an existing registration`,
                 'COMMAND_HANDLER',
               );
+            }
+
+            // Defense in depth: hide commands in the Discord UI from members
+            // who would be rejected by the runtime permission gate anyway.
+            const defaultPermissions = resolveDefaultMemberPermissions({
+              moderatorOnly: module.moderatorOnly,
+              userPermissions: module.userPermissions,
+            });
+            if (
+              defaultPermissions !== null &&
+              typeof command.setDefaultMemberPermissions === 'function'
+            ) {
+              command.setDefaultMemberPermissions(defaultPermissions);
             }
 
             commands.set(command.name, {

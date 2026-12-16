@@ -1,6 +1,6 @@
 {
   "name": "moderasyon-bot",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Single-guild Discord.js v14 moderation bot: complete punishment commands, audit logs, automod and warn escalation",
   "main": "src/index.js",
   "type": "module",

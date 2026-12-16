@@ -9,6 +9,7 @@ import { config } from '../config/config.js';
 import { canModerate } from './permissions.js';
 import { formatDuration, discordTimestamp } from './durations.js';
 import { markRecent } from './recentActions.js';
+import { error as logError } from './logger.js';
 import {
   createCase,
   countActiveWarns,
@@ -177,8 +178,14 @@ export async function executePunishment(interaction, options) {
     }
     // warn has no Discord-side action
   } catch (err) {
+    logError(`Discord aksiyonu uygulanamadı (${type}): ${err.message}`, 'PUNISHMENT');
     await interaction.editReply({
-      embeds: [errorEmbed('İşlem Başarısız', `Discord aksiyonu uygulanamadı: ${err.message}`)],
+      embeds: [
+        errorEmbed(
+          'İşlem Başarısız',
+          'Discord aksiyonu uygulanamadı. Ayrıntılar bot loglarına yazıldı.',
+        ),
+      ],
     });
     return { caseId: null };
   }
@@ -292,11 +299,15 @@ export async function maybeEscalate(member, client) {
       await member.timeout(ESCALATION_TIMEOUT_MS, reason);
     }
   } catch (err) {
+    logError(`Eskalasyon aksiyonu uygulanamadı (${action}): ${err.message}`, 'ESCALATION');
     await sendLog(
       client,
       config.channels,
       'punishment',
-      errorEmbed('Eskalasyon Hatası', `**Kullanıcı:** <@${member.id}>\n**Hata:** ${err.message}`),
+      errorEmbed(
+        'Eskalasyon Hatası',
+        `**Kullanıcı:** <@${member.id}>\n**Hata:** Aksiyon uygulanamadı; ayrıntılar bot loglarına yazıldı.`,
+      ),
     );
     return;
   }

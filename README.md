@@ -111,7 +111,7 @@ npm start       # production
 | `/reason` | Bir cezanın sebebini güncelleme (loglanır) |
 | `/case` | Tek ceza kaydının detayı |
 | `/modlogs` | Kullanıcının ceza geçmişi (sayfalı) |
-| `/clear` | Toplu mesaj silme (kullanıcı/bot filtresi) |
+| `/clear` | Toplu mesaj silme (kullanıcı/bot filtresi; zorunlu `confirm` onayı) |
 | `/slowmode` | Kanal yavaş modu |
 | `/lock` / `/unlock` | Kanalı gönderilere kapatma/açma |
 | `/nickname` | Takma ad değiştirme veya sıfırlama |

@@ -7,6 +7,7 @@ import { SlashCommandBuilder, PermissionFlagsBits } from 'discord.js';
 import { config } from '../../config/config.js';
 import { sendLog } from '../../managers/logManager.js';
 import { success, error as errorEmbed, info as infoEmbed } from '../../utils/embedBuilder.js';
+import { error as logError } from '../../utils/logger.js';
 
 export const data = new SlashCommandBuilder()
   .setName('nickname')
@@ -44,8 +45,14 @@ export async function execute(interaction) {
   try {
     await member.setNickname(nickname ?? null, reason ?? `Yetkili: ${interaction.user.tag}`);
   } catch (err) {
+    logError(`Takma ad değiştirilemedi: ${err.message}`, 'NICKNAME');
     await interaction.editReply({
-      embeds: [errorEmbed('İşlem Başarısız', `Takma ad değiştirilemedi: ${err.message}`)],
+      embeds: [
+        errorEmbed(
+          'İşlem Başarısız',
+          'Takma ad değiştirilemedi. Ayrıntılar bot loglarına yazıldı.',
+        ),
+      ],
     });
     return;
   }

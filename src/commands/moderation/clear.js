@@ -7,8 +7,19 @@ import { SlashCommandBuilder, PermissionFlagsBits } from 'discord.js';
 import { config } from '../../config/config.js';
 import { sendLog } from '../../managers/logManager.js';
 import { success, error as errorEmbed, info as infoEmbed } from '../../utils/embedBuilder.js';
+import { error as logError } from '../../utils/logger.js';
 
 const TWO_WEEKS_MS = 14 * 24 * 60 * 60 * 1000;
+
+/**
+ * Bulk deletion is irreversible; it only runs when the moderator ticks the
+ * explicit confirmation option.
+ * @param {boolean|null|undefined} confirm - Value of the `confirm` option
+ * @returns {boolean}
+ */
+export function isClearConfirmed(confirm) {
+  return confirm === true;
+}
 
 export const data = new SlashCommandBuilder()
   .setName('clear')
@@ -26,6 +37,12 @@ export const data = new SlashCommandBuilder()
   )
   .addBooleanOption((option) =>
     option.setName('bots').setDescription('Yalnızca bot mesajları').setRequired(false),
+  )
+  .addBooleanOption((option) =>
+    option
+      .setName('confirm')
+      .setDescription('Silmeyi onaylıyorum (bu işlem geri alınamaz)')
+      .setRequired(true),
   );
 
 export const cooldown = 2;
@@ -39,6 +56,20 @@ export const botPermissions = [
 ];
 
 export async function execute(interaction) {
+  const confirmed = isClearConfirmed(interaction.options.getBoolean('confirm'));
+  if (!confirmed) {
+    await interaction.reply({
+      embeds: [
+        errorEmbed(
+          'Onay Gerekli',
+          'Toplu silme için `confirm` seçeneğini işaretleyerek işlemi onaylamalısınız.',
+        ),
+      ],
+      ephemeral: true,
+    });
+    return;
+  }
+
   await interaction.deferReply({ ephemeral: true });
 
   const amount = interaction.options.getInteger('amount');
@@ -49,8 +80,9 @@ export async function execute(interaction) {
   try {
     messages = await interaction.channel.messages.fetch({ limit: amount });
   } catch (err) {
+    logError(`Toplu silme: mesajlar alınamadı: ${err.message}`, 'CLEAR');
     await interaction.editReply({
-      embeds: [errorEmbed('Hata', `Mesajlar alınamadı: ${err.message}`)],
+      embeds: [errorEmbed('Hata', 'Mesajlar alınamadı. Ayrıntılar bot loglarına yazıldı.')],
     });
     return;
   }
@@ -92,8 +124,9 @@ export async function execute(interaction) {
       }
     }
   } catch (err) {
+    logError(`Toplu silme: mesajlar silinemedi: ${err.message}`, 'CLEAR');
     await interaction.editReply({
-      embeds: [errorEmbed('Hata', `Mesajlar silinemedi: ${err.message}`)],
+      embeds: [errorEmbed('Hata', 'Mesajlar silinemedi. Ayrıntılar bot loglarına yazıldı.')],
     });
     return;
   }

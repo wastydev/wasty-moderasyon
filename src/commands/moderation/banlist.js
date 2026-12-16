@@ -6,6 +6,7 @@
 import { SlashCommandBuilder, PermissionFlagsBits } from 'discord.js';
 import { buildBanlistPayload } from '../../components/pager.js';
 import { error as errorEmbed } from '../../utils/embedBuilder.js';
+import { error as logError } from '../../utils/logger.js';
 
 export const data = new SlashCommandBuilder()
   .setName('banlist')
@@ -28,8 +29,11 @@ export async function execute(interaction) {
   try {
     bans = await interaction.guild.bans.fetch();
   } catch (err) {
+    logError(`Ban listesi alınamadı: ${err.message}`, 'BANLIST');
     await interaction.editReply({
-      embeds: [errorEmbed('Ban Listesi', `Ban listesi alınamadı: ${err.message}`)],
+      embeds: [
+        errorEmbed('Ban Listesi', 'Ban listesi alınamadı. Ayrıntılar bot loglarına yazıldı.'),
+      ],
     });
     return;
   }

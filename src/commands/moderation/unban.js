@@ -9,6 +9,7 @@ import { deactivateActiveCases } from '../../managers/caseManager.js';
 import { sendLog } from '../../managers/logManager.js';
 import { markRecent } from '../../utils/recentActions.js';
 import { success, error as errorEmbed } from '../../utils/embedBuilder.js';
+import { error as logError } from '../../utils/logger.js';
 
 export const data = new SlashCommandBuilder()
   .setName('unban')
@@ -69,8 +70,11 @@ export async function execute(interaction) {
   try {
     await interaction.guild.members.unban(userId, reason ?? undefined);
   } catch (err) {
+    logError(`Yasak kaldırılamadı: ${err.message}`, 'UNBAN');
     await interaction.editReply({
-      embeds: [errorEmbed('İşlem Başarısız', `Yasak kaldırılamadı: ${err.message}`)],
+      embeds: [
+        errorEmbed('İşlem Başarısız', 'Yasak kaldırılamadı. Ayrıntılar bot loglarına yazıldı.'),
+      ],
     });
     return;
   }

@@ -9,6 +9,7 @@ import { deactivateActiveCases } from '../../managers/caseManager.js';
 import { sendLog } from '../../managers/logManager.js';
 import { canModerate } from '../../utils/permissions.js';
 import { success, error as errorEmbed } from '../../utils/embedBuilder.js';
+import { error as logError } from '../../utils/logger.js';
 
 export const data = new SlashCommandBuilder()
   .setName('untimeout')
@@ -52,8 +53,11 @@ export async function execute(interaction) {
   try {
     await member.timeout(null, reason ?? 'Timeout kaldırıldı');
   } catch (err) {
+    logError(`Timeout kaldırılamadı: ${err.message}`, 'UNTIMEOUT');
     await interaction.editReply({
-      embeds: [errorEmbed('İşlem Başarısız', `Timeout kaldırılamadı: ${err.message}`)],
+      embeds: [
+        errorEmbed('İşlem Başarısız', 'Timeout kaldırılamadı. Ayrıntılar bot loglarına yazıldı.'),
+      ],
     });
     return;
   }

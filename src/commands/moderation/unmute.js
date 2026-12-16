@@ -10,6 +10,7 @@ import { sendLog } from '../../managers/logManager.js';
 import { canModerate } from '../../utils/permissions.js';
 import { getUnmuteBlockReason } from '../../utils/unmuteGuard.js';
 import { success, error as errorEmbed } from '../../utils/embedBuilder.js';
+import { error as logError } from '../../utils/logger.js';
 
 export const data = new SlashCommandBuilder()
   .setName('unmute')
@@ -91,8 +92,11 @@ export async function execute(interaction) {
   try {
     await member.roles.remove(config.roles.muted, reason ?? 'Susturma kaldırıldı');
   } catch (err) {
+    logError(`Susturma kaldırılamadı: ${err.message}`, 'UNMUTE');
     await interaction.editReply({
-      embeds: [errorEmbed('İşlem Başarısız', `Susturma kaldırılamadı: ${err.message}`)],
+      embeds: [
+        errorEmbed('İşlem Başarısız', 'Susturma kaldırılamadı. Ayrıntılar bot loglarına yazıldı.'),
+      ],
     });
     return;
   }

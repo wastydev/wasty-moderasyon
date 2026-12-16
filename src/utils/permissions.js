@@ -52,6 +52,24 @@ export function isAllowedStaff(member, roles = {}) {
 }
 
 /**
+ * Derives Discord's `default_member_permissions` for a slash command from its
+ * metadata so the command is hidden from members who cannot use it anyway.
+ * @param {{moderatorOnly?: boolean, userPermissions?: bigint[]}} command - Command metadata
+ * @returns {bigint|null} Permission bitfield, or null for no restriction
+ */
+export function resolveDefaultMemberPermissions({ moderatorOnly, userPermissions } = {}) {
+  if (Array.isArray(userPermissions) && userPermissions.length > 0) {
+    return userPermissions.reduce((bits, perm) => bits | perm, 0n);
+  }
+
+  if (moderatorOnly) {
+    return PermissionFlagsBits.ModerateMembers;
+  }
+
+  return null;
+}
+
+/**
  * Validates whether a moderator may act on a target member.
  * @param {object} input
  * @param {import('discord.js').GuildMember} input.moderatorMember

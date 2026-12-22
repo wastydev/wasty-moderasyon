@@ -2,21 +2,23 @@
 
 Discord.js v14 ve Node.js (ESM) ile yazılmış, tek sunucuya odaklı bir moderasyon botu. Ceza komutları, kalıcı case kaydı, kesintisiz audit logları, otomatik moderasyon ve uyarı eskalasyonu içerir. Tüm sunucu/rol/kanal ID'leri `.env` üzerinden yönetilir.
 
-> **Sürüm 2.3.0** — ceza zaman çizelgesi (`case_events`), `/unwarn` + `WARN_DECAY_DAYS`, filtreli `/modlogs` ve `/health` tanı komutu.
+> **Sürüm 2.4.0** — DB-backed otomatik moderasyon ayarları (`/modconfig badwords-*` / `whitelist-*`), `/modstats` istatistik komutu, kesin (next-due) ceza zamanlayıcısı + 60 sn backstop, double-close koruması ve `npm run check`.
 
 ## Öne Çıkanlar
 
-- 23 moderasyon komutu + `/ping`, `/help`, `/health`; her komut için yetki/hiyerarşi kontrolü
+- 24 moderasyon komutu + `/ping`, `/help`, `/health` (toplam 27); her komut için yetki/hiyerarşi kontrolü
 - Cezaların SQLite üzerinde kalıcı kaydı (`cases`), olay zaman çizelgesi (`case_events`), sayfalı ve filtreli geçmiş, tek case sorgusu
-- Süreli cezaların restart sonrası da doğru şekilde sonlandırılması
+- Süreli cezaların restart sonrası da doğru şekilde sonlandırılması: en erken `expires_at` için unref'li kesin timer + 60 sn backstop taraması; manuel kapatılan case'ler için double-close koruması
 - Ayrı kanallara ceza, mesaj, giriş-çıkış, ses ve sunucu logları
 - Küfür, davet linki, link, mass-mention ve spam filtreleri; şüpheli hesap karantinası; raid alarmı
+- Otomatik moderasyon bad words / whitelist kanalları DB override ile canlı (restart'sız) değiştirilebilir; override yoksa env varsayılanları geçerlidir
+- `/modstats [period] [moderator]` ile yetkili ve ceza türüne göre istatistik (yalnız yetkililer)
 - Uyarı eşiklerine bağlı otomatik timeout → kick → ban; `/unwarn` ile gerekçeli kaldırma ve `WARN_DECAY_DAYS` ile eski uyarıların eskalasyondan düşmesi
 - Tek sunucu koruması: ana sunucu dışındaki etkileşimler yok sayılır, bot başka sunucuya eklenirse ayrılır
 - Tüm embed'lerde marka footer'ı ve güvenli alan/kısaltma; bilinmeyen komut/bileşen ve deferred hata yanıtlarında güvenli embed akışı
 - `/health` ile DB, migration, scheduler, log kanalı ve automod özeti
 - Eksik yapılandırmanın açılışta raporlanması
-- ESLint, Prettier, `node:test` ve GitHub Actions CI
+- ESLint, Prettier, `node:test`, `npm run check` ve GitHub Actions CI
 
 ## Gereksinimler
 
@@ -93,6 +95,7 @@ npm start       # production
 | `npm run dev` | Dosya izlemeli development çalışması |
 | `npm run deploy` | Slash komutlarını guild'e dağıtır |
 | `npm test` | `node:test` testlerini çalıştırır |
+| `npm run check` | lint + format:check + test zinciri |
 | `npm run lint` | ESLint denetimi |
 | `npm run format:check` | Prettier biçim denetimi |
 | `npm run backup` | Tutarlı SQLite yedeği alır |
@@ -122,7 +125,8 @@ npm start       # production
 | `/nickname` | Takma ad değiştirme veya sıfırlama |
 | `/userinfo` | Hesap, üyelik, roller ve ceza özeti |
 | `/banlist` | Sayfalı ban listesi |
-| `/modconfig` | Yapılandırma durumu raporu (yalnız bot sahibi) |
+| `/modstats [period] [moderator]` | Ceza istatistikleri: periyot (`all`/`7d`/`30d`) ve isteğe bağlı yetkili ID filtresi; yalnız yetkililer |
+| `/modconfig [show\|badwords-list\|badwords-add\|badwords-remove\|whitelist-list\|whitelist-add\|whitelist-remove]` | Yapılandırma raporu; otomatik moderasyon bad words ve whitelist kanallarını listeler/ekler/kaldırır (yalnız bot sahibi) |
 | `/health` | DB, migration, scheduler, log kanalı ve automod sağlık raporu (yalnız bot sahibi) |
 | `/ping` | Gecikme ve çalışma süresi |
 | `/help` | Komut listesi ve detay görünümü |
@@ -162,6 +166,8 @@ Bir kanal tanımlı değilse ilgili log atlanır; bot çökmez ve aynı uyarıy�
 
 Yetkililer, botlar, sunucu sahibi ve whitelist kanallar filtrelere takılmaz. Silme ihlalleri `automod` tipinde case açar; spam ayrıca normal bir `timeout` case'i oluşturur.
 
+**DB override'ları:** `AUTOMOD_BAD_WORDS` ve `AUTOMOD_WHITELIST_CHANNEL_IDS` ortam değerleri varsayılan/fallback'tir. `/modconfig badwords-add|remove` ve `/modconfig whitelist-add|remove` (yalnız bot sahibi) `guild_settings` KV deposunda `automod.badWords` / `automod.whitelistChannelIds` override'larını yazar; her mesajda taze okunduğu için restart gerekmez. Sınırlar: en fazla 100 bad word (kelime başına 100 karakter) ve 50 whitelist kanal; değerler normalize edilir ve tekilleştirilir. Depolanmış bir liste boşsa env listesi yerine boş liste geçerli olur.
+
 ## Uyarı Eskalasyonu
 
 | Değişken | Varsayılan | Aksiyon |
@@ -179,13 +185,14 @@ Eşikler, veritabanından türetilen kademe ile yalnızca bir kez uygulanır; ce
 
 SQLite (`better-sqlite3`, WAL modu). Dosya `data/bot.db` yolunda ilk çalıştırmada otomatik oluşur ve git tarafından izlenmez.
 
-- `migrations` — uygulanan migration'lar (güncel: 5 migration)
+- `migrations` — uygulanan migration'lar (güncel: 6 migration; `006-guild-settings-lookup` `guild_settings` tablosunu guard'lar ve `(guild_id, key)` index'ini ekler)
+- `guild_settings` — KV deposu (`guild_id`, `key`, `value` JSON, `updated_at`); otomatik moderasyon override'ları `automod.badWords` ve `automod.whitelistChannelIds` anahtarlarında tutulur
 - `cases` — tüm ceza kayıtları: `id`, `guild_id`, `user_id`, `moderator_id`, `type`, `reason`, `duration_ms`, `expires_at`, `active`, `created_at`
 - `case_events` — ceza zaman çizelgesi: `case_id`, `event_type` (`created`, `reason_updated`, `closed`, `removed`), `actor_id`, `detail`, `created_at`
 
-Süreli cezalar 60 saniyelik veritabanı taramasıyla sonlandırılır. Manuel
+Süreli cezalar **iki katmanlı** zamanlayıcıyla sonlandırılır: en erken gelecekteki `expires_at` için unref'li kesin `setTimeout` (işleme sonrası yeniden planlanır) ve 60 saniyelik backstop taraması. Açılışta restart'tan kalan vadesi geçmiş case'ler taranır. Manuel
 `/unban`, `/untimeout` ve `/unmute` ilgili case'i kapattığı için zamanlayıcı
-ikinci kez işlem yapmaz.
+ikinci kez işlem yapmaz; `resolveCase` case'i DB'den yeniden okuyup aktif değilse no-op döner (double-close guard).
 
 Tarama sırasında Discord geçici bir hata döndürürse case **kapatılmaz**;
 bir sonraki taramada yeniden denenir. Böylece ağ hatası yüzünden süreli ban
@@ -232,17 +239,18 @@ scripts/             # backup-db.js
 npm test
 ```
 
-Node'un yerleşik test runner'ı (`node:test`) kullanılır (24 test dosyası /
-79 test). Testler geçici bir SQLite dosyası oluşturur ve çalışma sonunda
+Node'un yerleşik test runner'ı (`node:test`) kullanılır (29 test dosyası /
+122 test). Testler geçici bir SQLite dosyası oluşturur ve çalışma sonunda
 temizler; embed fabrikası, router/pager uç durumları, moderasyon akışı,
 case olay zaman çizelgesi (`case-events`), `/unwarn` + uyarı eskimesi
-(`unwarn`), filtreli `/modlogs` (`modlogs`) ve `/health` (`health`)
-kapsanır. Komut testleri `tests/helpers/fakeInteraction.js` yardımcısını
-kullanır.
+(`unwarn`), filtreli `/modlogs` (`modlogs`), `/health` (`health`),
+DB-backed automod ayarları (`automod-settings`, `automod-db-settings`),
+`/modconfig` alt komutları (`modconfig-automod`), `/modstats` (`modstats`) ve
+kesin next-due zamanlayıcı + double-close (`scheduler-nextdue`) kapsanır.
+Komut testleri `tests/helpers/fakeInteraction.js` yardımcısını kullanır.
 
 ```bash
-npm run lint
-npm run format:check
+npm run check
 ```
 
 GitHub Actions her push ve pull request'te Node 22 ile `npm ci`, lint,

@@ -1,6 +1,6 @@
 {
   "name": "moderasyon-bot",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "description": "Single-guild Discord.js v14 moderation bot: complete punishment commands, audit logs, automod and warn escalation",
   "main": "src/index.js",
   "type": "module",
@@ -9,6 +9,7 @@
     "dev": "node --watch src/index.js",
     "deploy": "node src/handlers/deployCommands.js",
     "test": "node --test \"tests/*.test.js\"",
+    "check": "npm run lint && npm run format:check && npm test",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write \"src/**/*.js\" \"tests/**/*.js\" \"scripts/**/*.js\"",

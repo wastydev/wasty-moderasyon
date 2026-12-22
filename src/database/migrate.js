@@ -105,6 +105,27 @@ const MIGRATIONS = [
       `);
     },
   },
+  {
+    name: '006-guild-settings-lookup',
+    /**
+     * Guards the guild_settings key-value store (created by 001) and adds
+     * the (guild_id, key) lookup index used by the per-guild automod
+     * overrides (bad words, whitelist channels).
+     */
+    up: (db) => {
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS guild_settings (
+          guild_id TEXT NOT NULL,
+          key      TEXT NOT NULL,
+          value    TEXT,
+          updated_at INTEGER NOT NULL DEFAULT (unixepoch()),
+          PRIMARY KEY (guild_id, key)
+        );
+        CREATE INDEX IF NOT EXISTS idx_guild_settings_lookup
+          ON guild_settings (guild_id, key);
+      `);
+    },
+  },
 ];
 
 /**

@@ -291,3 +291,77 @@ export function getDueCases(nowUnix) {
 export function formatCaseId(id, pad = 4) {
   return `#${String(id).padStart(pad, '0')}`;
 }
+
+/**
+ * Finds the earliest future expiry timestamp among active cases.
+ * Süresi dolmuş aktif ceza varsa null döner (precise timer hemen çalışmalı).
+ * @param {number} nowUnix - current unix seconds
+ * @returns {number|null} min(expires_at) unix sec, veya null
+ */
+export function findNextExpiryAt(nowUnix) {
+  const due = getDueCases(nowUnix);
+  if (due.length > 0) return null;
+
+  const row = get(
+    `SELECT MIN(expires_at) AS t FROM cases
+     WHERE active = 1 AND expires_at IS NOT NULL AND expires_at > ?`,
+    [nowUnix],
+  );
+  return row && row.t !== null ? Number(row.t) : null;
+}
+
+/**
+ * Aggregates case statistics by moderator and/or punishment type.
+ * Includes both active and closed cases (statistics over time).
+ * @param {string} guildId - Sunucu ID'si
+ * @param {{period:'all'|'7d'|'30d', moderatorId?:string}} opts - Filter options
+ * @returns {{total:number, byModerator:Record<string,number>, byType:Record<string,number>}}
+ */
+export function getCaseStats(guildId, { period = 'all', moderatorId } = {}) {
+  const sqlWhere = ['guild_id = ?'];
+  const params = [guildId];
+
+  if (period === '7d') {
+    sqlWhere.push('created_at > ?');
+    params.push(Math.floor(Date.now() / 1000) - 7 * 86400);
+  } else if (period === '30d') {
+    sqlWhere.push('created_at > ?');
+    params.push(Math.floor(Date.now() / 1000) - 30 * 86400);
+  }
+  // 'all': kısıt eklenmez
+
+  if (moderatorId) {
+    sqlWhere.push('moderator_id = ?');
+    params.push(moderatorId);
+  }
+
+  const whereSql = sqlWhere.join(' AND ');
+
+  // Total count
+  const totalRow = get(`SELECT COUNT(*) AS count FROM cases WHERE ${whereSql}`, params);
+  const total = totalRow?.count ?? 0;
+
+  // By type
+  const typeRows = all(
+    `SELECT type, COUNT(*) AS count FROM cases WHERE ${whereSql} GROUP BY type`,
+    params,
+  );
+  const byType = {};
+  for (const row of typeRows) {
+    byType[row.type] = row.count;
+  }
+
+  // By moderator
+  const modRows = all(
+    `SELECT moderator_id, COUNT(*) AS count FROM cases WHERE ${whereSql} GROUP BY moderator_id`,
+    params,
+  );
+  const byModerator = {};
+  for (const row of modRows) {
+    if (row.moderator_id) {
+      byModerator[row.moderator_id] = row.count;
+    }
+  }
+
+  return { total, byModerator, byType };
+}

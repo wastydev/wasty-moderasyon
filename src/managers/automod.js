@@ -3,12 +3,18 @@
  * @description Automatic moderation. Pure rule matchers live at the top so
  * they can be unit tested; createAutomod() wires them into the message
  * pipeline with case logging, spam timeouts, quarantine and raid alarms.
+ * Bad words ve whitelist kanalları DB-backed (guild_settings) olup env
+ * default'ları fallback'tir; değişiklikler restart gerektirmeden uygulanır.
  */
 
 import { createCase } from './caseManager.js';
 import { sendLog } from './logManager.js';
 import { isAllowedStaff } from '../utils/permissions.js';
 import { error as errorEmbed, warn as warnEmbed } from '../utils/embedBuilder.js';
+import {
+  getStoredBadWords,
+  getStoredWhitelistChannelIds,
+} from '../database/guildAutomodSettings.js';
 
 /**
  * Lowercases text using Turkish casing rules.
@@ -107,6 +113,22 @@ export function createAutomod(client, config) {
 
   const automodConfig = config.automod ?? {};
 
+  /**
+   * DB-backed (guild_settings) bad words / whitelist kanallarını çözer;
+   * DB override yoksa bu otomoda verilen config (env default) döner.
+   * Her mesajda taze okunur, böylece /modconfig değişiklikleri restart'sız
+   * uygulanır.
+   * @param {string} guildId
+   * @returns {{badWords: string[], whitelistChannelIds: string[]}}
+   */
+  function resolveGuildRules(guildId) {
+    return {
+      badWords: getStoredBadWords(guildId) ?? automodConfig.badWords ?? [],
+      whitelistChannelIds:
+        getStoredWhitelistChannelIds(guildId) ?? automodConfig.whitelistChannelIds ?? [],
+    };
+  }
+
   function markDeleted(messageId) {
     deletedLedger.set(messageId, Date.now() + 30000);
   }
@@ -170,6 +192,7 @@ export function createAutomod(client, config) {
       return { violated: false, rules };
     }
 
+    const guildRules = resolveGuildRules(message.guild.id);
     const member = message.member;
     const channelId = message.channelId ?? message.channel?.id;
     const exempt = isExempt(
@@ -180,14 +203,14 @@ export function createAutomod(client, config) {
         channelId,
       },
       {
-        whitelist: automodConfig.whitelistChannelIds,
+        whitelist: guildRules.whitelistChannelIds,
         enabled: automodConfig.enabled,
       },
     );
 
     if (exempt) return { violated: false, rules };
 
-    if (containsBadWord(message.content, automodConfig.badWords)) rules.push('badword');
+    if (containsBadWord(message.content, guildRules.badWords)) rules.push('badword');
     if (automodConfig.blockInvites && containsInvite(message.content)) rules.push('invite');
     if (automodConfig.blockLinks && containsLink(message.content)) rules.push('link');
 
